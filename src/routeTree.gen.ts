@@ -9,38 +9,169 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
+import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
+import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
+import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
+import { Route as DashboardAnalyzerRouteImport } from './routes/_dashboard.analyzer'
+import { Route as ApiQueryExplainRouteImport } from './routes/api/query/explain'
+import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
+import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
+import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
 
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/_dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
+  id: '/schema',
+  path: '/schema',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardHistoryRoute = DashboardHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
+  id: '/architect',
+  path: '/architect',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAnalyzerRoute = DashboardAnalyzerRouteImport.update({
+  id: '/analyzer',
+  path: '/analyzer',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const ApiQueryExplainRoute = ApiQueryExplainRouteImport.update({
+  id: '/api/query/explain',
+  path: '/api/query/explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConnectionsTestRoute = ApiConnectionsTestRouteImport.update({
+  id: '/api/connections/test',
+  path: '/api/connections/test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConnectionsSchemaRoute = ApiConnectionsSchemaRouteImport.update({
+  id: '/api/connections/schema',
+  path: '/api/connections/schema',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
+  id: '/api/ai/generate',
+  path: '/api/ai/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/analyzer': typeof DashboardAnalyzerRoute
+  '/architect': typeof DashboardArchitectRoute
+  '/connections': typeof DashboardConnectionsRoute
+  '/history': typeof DashboardHistoryRoute
+  '/schema': typeof DashboardSchemaRoute
+  '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/connections/schema': typeof ApiConnectionsSchemaRoute
+  '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analyzer': typeof DashboardAnalyzerRoute
+  '/architect': typeof DashboardArchitectRoute
+  '/connections': typeof DashboardConnectionsRoute
+  '/history': typeof DashboardHistoryRoute
+  '/schema': typeof DashboardSchemaRoute
+  '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/connections/schema': typeof ApiConnectionsSchemaRoute
+  '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_dashboard': typeof DashboardRouteWithChildren
+  '/_dashboard/analyzer': typeof DashboardAnalyzerRoute
+  '/_dashboard/architect': typeof DashboardArchitectRoute
+  '/_dashboard/connections': typeof DashboardConnectionsRoute
+  '/_dashboard/history': typeof DashboardHistoryRoute
+  '/_dashboard/schema': typeof DashboardSchemaRoute
+  '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/connections/schema': typeof ApiConnectionsSchemaRoute
+  '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/analyzer'
+    | '/architect'
+    | '/connections'
+    | '/history'
+    | '/schema'
+    | '/api/ai/generate'
+    | '/api/connections/schema'
+    | '/api/connections/test'
+    | '/api/query/explain'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/analyzer'
+    | '/architect'
+    | '/connections'
+    | '/history'
+    | '/schema'
+    | '/api/ai/generate'
+    | '/api/connections/schema'
+    | '/api/connections/test'
+    | '/api/query/explain'
+  id:
+    | '__root__'
+    | '/'
+    | '/_dashboard'
+    | '/_dashboard/analyzer'
+    | '/_dashboard/architect'
+    | '/_dashboard/connections'
+    | '/_dashboard/history'
+    | '/_dashboard/schema'
+    | '/api/ai/generate'
+    | '/api/connections/schema'
+    | '/api/connections/test'
+    | '/api/query/explain'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
+  ApiAiGenerateRoute: typeof ApiAiGenerateRoute
+  ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
+  ApiConnectionsTestRoute: typeof ApiConnectionsTestRoute
+  ApiQueryExplainRoute: typeof ApiQueryExplainRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_dashboard': {
+      id: '/_dashboard'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,11 +179,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_dashboard/schema': {
+      id: '/_dashboard/schema'
+      path: '/schema'
+      fullPath: '/schema'
+      preLoaderRoute: typeof DashboardSchemaRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/history': {
+      id: '/_dashboard/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof DashboardHistoryRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/connections': {
+      id: '/_dashboard/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof DashboardConnectionsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/architect': {
+      id: '/_dashboard/architect'
+      path: '/architect'
+      fullPath: '/architect'
+      preLoaderRoute: typeof DashboardArchitectRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/analyzer': {
+      id: '/_dashboard/analyzer'
+      path: '/analyzer'
+      fullPath: '/analyzer'
+      preLoaderRoute: typeof DashboardAnalyzerRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/api/query/explain': {
+      id: '/api/query/explain'
+      path: '/api/query/explain'
+      fullPath: '/api/query/explain'
+      preLoaderRoute: typeof ApiQueryExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/connections/test': {
+      id: '/api/connections/test'
+      path: '/api/connections/test'
+      fullPath: '/api/connections/test'
+      preLoaderRoute: typeof ApiConnectionsTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/connections/schema': {
+      id: '/api/connections/schema'
+      path: '/api/connections/schema'
+      fullPath: '/api/connections/schema'
+      preLoaderRoute: typeof ApiConnectionsSchemaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ai/generate': {
+      id: '/api/ai/generate'
+      path: '/api/ai/generate'
+      fullPath: '/api/ai/generate'
+      preLoaderRoute: typeof ApiAiGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface DashboardRouteChildren {
+  DashboardAnalyzerRoute: typeof DashboardAnalyzerRoute
+  DashboardArchitectRoute: typeof DashboardArchitectRoute
+  DashboardConnectionsRoute: typeof DashboardConnectionsRoute
+  DashboardHistoryRoute: typeof DashboardHistoryRoute
+  DashboardSchemaRoute: typeof DashboardSchemaRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAnalyzerRoute: DashboardAnalyzerRoute,
+  DashboardArchitectRoute: DashboardArchitectRoute,
+  DashboardConnectionsRoute: DashboardConnectionsRoute,
+  DashboardHistoryRoute: DashboardHistoryRoute,
+  DashboardSchemaRoute: DashboardSchemaRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRouteWithChildren,
+  ApiAiGenerateRoute: ApiAiGenerateRoute,
+  ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
+  ApiConnectionsTestRoute: ApiConnectionsTestRoute,
+  ApiQueryExplainRoute: ApiQueryExplainRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
