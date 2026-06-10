@@ -4,8 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
+import { useMigrationsStore } from "@/stores/migrations.store";
 import { StepLoader } from "@/components/architect/StepLoader";
 import { MigrationReview } from "@/components/architect/MigrationReview";
+import { detectConventions } from "@/lib/convention-detector";
+import { selectRelevantTables, compactTableSnapshot } from "@/lib/relevant-tables";
 import type { AIGenerationOutput } from "@/types/migration.types";
 
 export const Route = createFileRoute("/_dashboard/architect")({
@@ -14,10 +17,10 @@ export const Route = createFileRoute("/_dashboard/architect")({
 });
 
 const STEPS = [
-  "Analyzing existing schema conventions",
+  "Detecting schema conventions",
+  "Selecting relevant tables",
   "Drafting migration SQL",
   "Reviewing zero-downtime safety",
-  "Generating rollback plan",
 ];
 
 function tryParseJson(text: string): AIGenerationOutput | null {
@@ -50,6 +53,7 @@ function ArchitectPage() {
   const schema = useConnectionStore((s) =>
     active ? s.schemaCache[active.id] ?? null : null,
   );
+  const addMigration = useMigrationsStore((s) => s.add);
   const [prompt, setPrompt] = useState("");
   const [step, setStep] = useState(0);
   const [streaming, setStreaming] = useState(false);
@@ -58,7 +62,7 @@ function ArchitectPage() {
 
   const generate = async (): Promise<void> => {
     if (!active || !schema) {
-      toast.error("Sync a schema first");
+      toast.error("Sync a schema first on the Schema page");
       return;
     }
     if (!prompt.trim()) return;
@@ -66,14 +70,26 @@ function ArchitectPage() {
     setResult(null);
     setStreamText("");
     setStep(0);
+
+    const profile = detectConventions(schema);
+    setStep(1);
+    const relevant = selectRelevantTables(schema, prompt).map(compactTableSnapshot);
+    setStep(2);
+
     const stepTimer = setInterval(() => {
       setStep((s) => (s < STEPS.length - 1 ? s + 1 : s));
-    }, 1500);
+    }, 1800);
+
     try {
       const res = await fetch("/api/ai/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, schema, connectionId: active.id }),
+        body: JSON.stringify({
+          prompt,
+          profile,
+          relevantTables: relevant,
+          totalTables: schema.tables.length,
+        }),
       });
       if (!res.ok || !res.body) {
         const errBody = await res.text();
@@ -93,6 +109,12 @@ function ArchitectPage() {
       const parsed = tryParseJson(buf);
       if (parsed) {
         setResult(parsed);
+        addMigration({
+          connectionId: active.id,
+          connectionLabel: active.label,
+          prompt,
+          output: parsed,
+        });
         toast.success("Migration ready");
       } else {
         toast.error("Could not parse AI output as JSON");
@@ -112,15 +134,15 @@ function ArchitectPage() {
       <header>
         <h1 className="text-2xl font-semibold">Architect AI</h1>
         <p className="text-sm text-[#8b949e] mt-1">
-          Describe a schema change in plain English. Get production-safe, zero-downtime SQL with
-          rollback.
+          Describe a schema change in plain English. The AI follows your detected conventions and
+          returns zero-downtime SQL with rollback. Copy the migration and run it yourself.
         </p>
       </header>
 
       <div className="glass-card p-4">
         <textarea
           className="w-full bg-transparent text-sm focus:outline-none resize-none min-h-[100px]"
-          placeholder="e.g. Add a soft-delete column to users with proper indexing"
+          placeholder="e.g. Create a user_emails table linked to users with verified_at timestamp"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={streaming}

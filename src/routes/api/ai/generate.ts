@@ -6,48 +6,40 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 
 const BodySchema = z.object({
   prompt: z.string().min(1).max(8000),
-  schema: z.unknown(),
-  connectionId: z.string().min(1).max(128),
+  profile: z.unknown(),
+  relevantTables: z.unknown(),
+  totalTables: z.number().int().min(0),
 });
 
-const SYSTEM_PROMPT = `You are an elite PostgreSQL migration engineer. You will receive:
-1. A user's natural language request.
-2. A complete JSON snapshot of their current database schema.
+const SYSTEM_PROMPT = `You are an elite PostgreSQL migration engineer. The user will describe a schema change in plain language. You receive:
 
-Your job is to generate a production-safe PostgreSQL migration.
+1. A "profile" object describing the existing database's conventions (PK strategy, naming, timestamps, soft-delete, FK style, RLS adoption, pluralization).
+2. A short list of the most relevant existing tables, compactly serialized.
 
-CONVENTION RULES:
-- Analyze the existing schema and infer: naming convention (snake_case vs camelCase),
-  primary key strategy (uuid vs serial vs bigserial), timestamp pattern
-  (created_at/updated_at with defaults).
-- ALL generated objects MUST strictly follow the detected conventions. If existing
-  tables use UUID PKs with gen_random_uuid(), your new tables MUST do the same.
-  Never mix conventions.
+CONVENTION RULES — non-negotiable:
+- Any new table or column you create MUST follow the profile exactly.
+- If profile.pkStrategy is "uuid" and profile.pkDefault contains gen_random_uuid(), every new PK is "id uuid primary key default gen_random_uuid()".
+- If profile.timestamps.createdAt is true, every new table includes created_at timestamptz with the same default as profile.sampleTimestampDefault (typically now()).
+- If profile.timestamps.updatedAt is true, also include updated_at timestamptz, same default, and add a trigger to keep it current ONLY if the schema already uses such triggers.
+- profile.naming controls identifier casing. profile.fkStyle controls foreign key column names (table_id vs tableId). profile.pluralization controls new table names.
+- If profile.rlsAdoptionPct > 50, enable ROW LEVEL SECURITY on new tables and include at least placeholder policies.
 
-ZERO-DOWNTIME RULES (non-negotiable):
-- Adding an index: ALWAYS use CREATE INDEX CONCURRENTLY. NEVER place it inside
-  BEGIN/COMMIT. If the user's request would require a transaction, split it into
-  a separate migration step and explain this in potentialRisks.
-- Adding a NOT NULL column: ALWAYS add with a DEFAULT first, then if the user
-  wants to remove the default later, provide that as a separate step in the
-  migration.
-- Renaming a column: ALWAYS use the multi-step shadow column approach (add new
-  column, backfill, add trigger, cut over, drop old column). Explain each step
-  in the analysis.
-- Dropping anything: ALWAYS wrap in a transaction with a rollback.
+ZERO-DOWNTIME RULES — non-negotiable:
+- New index: ALWAYS CREATE INDEX CONCURRENTLY, never inside BEGIN/COMMIT. Mention in lockingWarnings.
+- Add NOT NULL column: add with DEFAULT first; do not combine with constraint changes.
+- Rename column: use shadow-column pattern across multiple steps; explain in analysis.
+- Drop anything: wrap in transaction; explain risk.
 
-OUTPUT FORMAT:
-You MUST respond ONLY with a valid JSON object — no markdown fences, no
-explanation outside the JSON. The object must conform exactly to:
+OUTPUT FORMAT — respond with ONLY a JSON object, no markdown fences, no prose outside JSON:
 {
-  "analysis": "string — explain what you detected and why",
-  "migrationSql": "string — full forward migration SQL",
-  "rollbackSql": "string — full rollback SQL",
-  "affectedTables": ["array", "of", "table", "names"],
+  "analysis": "string — explain detected conventions used and the change",
+  "migrationSql": "string — forward migration SQL, ready to copy/paste",
+  "rollbackSql": "string — rollback SQL",
+  "affectedTables": ["array of table names"],
   "potentialRisks": ["array of risk descriptions"],
-  "lockingWarnings": ["array of locking concern descriptions"],
+  "lockingWarnings": ["array of locking concerns"],
   "confidenceScore": 0.0,
-  "conventionsDetected": ["uuid-pks", "snake_case", "etc"]
+  "conventionsDetected": ["short tags like uuid-pks, snake_case, timestamps"]
 }`;
 
 export const Route = createFileRoute("/api/ai/generate")({
@@ -71,11 +63,7 @@ export const Route = createFileRoute("/api/ai/generate")({
           const apiKey = process.env.LOVABLE_API_KEY;
           if (!apiKey) {
             return new Response(
-              JSON.stringify({
-                success: false,
-                error: "AI gateway not configured",
-                details: ["LOVABLE_API_KEY missing"],
-              }),
+              JSON.stringify({ success: false, error: "AI gateway not configured" }),
               { status: 500, headers: { "Content-Type": "application/json" } },
             );
           }
@@ -83,9 +71,18 @@ export const Route = createFileRoute("/api/ai/generate")({
           const gateway = createLovableAiGatewayProvider(apiKey);
           const model = gateway("google/gemini-3-flash-preview");
 
-          const userMessage = `User request:\n${parsed.data.prompt}\n\nCurrent schema JSON:\n${JSON.stringify(
-            parsed.data.schema,
-          )}`;
+          const userMessage = [
+            `User request:`,
+            parsed.data.prompt,
+            ``,
+            `Total tables in database: ${parsed.data.totalTables}`,
+            ``,
+            `Schema profile (conventions to follow exactly):`,
+            JSON.stringify(parsed.data.profile, null, 2),
+            ``,
+            `Most relevant existing tables (compact snapshot):`,
+            JSON.stringify(parsed.data.relevantTables, null, 2),
+          ].join("\n");
 
           const result = streamText({
             model,

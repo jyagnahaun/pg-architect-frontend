@@ -15,8 +15,6 @@ import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
-import { Route as DashboardAnalyzerRouteImport } from './routes/_dashboard.analyzer'
-import { Route as ApiQueryExplainRouteImport } from './routes/api/query/explain'
 import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
@@ -50,16 +48,6 @@ const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
   path: '/architect',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardAnalyzerRoute = DashboardAnalyzerRouteImport.update({
-  id: '/analyzer',
-  path: '/analyzer',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const ApiQueryExplainRoute = ApiQueryExplainRouteImport.update({
-  id: '/api/query/explain',
-  path: '/api/query/explain',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiConnectionsTestRoute = ApiConnectionsTestRouteImport.update({
   id: '/api/connections/test',
   path: '/api/connections/test',
@@ -78,7 +66,6 @@ const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/analyzer': typeof DashboardAnalyzerRoute
   '/architect': typeof DashboardArchitectRoute
   '/connections': typeof DashboardConnectionsRoute
   '/history': typeof DashboardHistoryRoute
@@ -86,11 +73,9 @@ export interface FileRoutesByFullPath {
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
-  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/analyzer': typeof DashboardAnalyzerRoute
   '/architect': typeof DashboardArchitectRoute
   '/connections': typeof DashboardConnectionsRoute
   '/history': typeof DashboardHistoryRoute
@@ -98,13 +83,11 @@ export interface FileRoutesByTo {
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
-  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_dashboard': typeof DashboardRouteWithChildren
-  '/_dashboard/analyzer': typeof DashboardAnalyzerRoute
   '/_dashboard/architect': typeof DashboardArchitectRoute
   '/_dashboard/connections': typeof DashboardConnectionsRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
@@ -112,13 +95,11 @@ export interface FileRoutesById {
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
-  '/api/query/explain': typeof ApiQueryExplainRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/analyzer'
     | '/architect'
     | '/connections'
     | '/history'
@@ -126,11 +107,9 @@ export interface FileRouteTypes {
     | '/api/ai/generate'
     | '/api/connections/schema'
     | '/api/connections/test'
-    | '/api/query/explain'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/analyzer'
     | '/architect'
     | '/connections'
     | '/history'
@@ -138,12 +117,10 @@ export interface FileRouteTypes {
     | '/api/ai/generate'
     | '/api/connections/schema'
     | '/api/connections/test'
-    | '/api/query/explain'
   id:
     | '__root__'
     | '/'
     | '/_dashboard'
-    | '/_dashboard/analyzer'
     | '/_dashboard/architect'
     | '/_dashboard/connections'
     | '/_dashboard/history'
@@ -151,7 +128,6 @@ export interface FileRouteTypes {
     | '/api/ai/generate'
     | '/api/connections/schema'
     | '/api/connections/test'
-    | '/api/query/explain'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -160,7 +136,6 @@ export interface RootRouteChildren {
   ApiAiGenerateRoute: typeof ApiAiGenerateRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
   ApiConnectionsTestRoute: typeof ApiConnectionsTestRoute
-  ApiQueryExplainRoute: typeof ApiQueryExplainRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,20 +182,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/analyzer': {
-      id: '/_dashboard/analyzer'
-      path: '/analyzer'
-      fullPath: '/analyzer'
-      preLoaderRoute: typeof DashboardAnalyzerRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/api/query/explain': {
-      id: '/api/query/explain'
-      path: '/api/query/explain'
-      fullPath: '/api/query/explain'
-      preLoaderRoute: typeof ApiQueryExplainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/connections/test': {
       id: '/api/connections/test'
       path: '/api/connections/test'
@@ -246,7 +207,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
-  DashboardAnalyzerRoute: typeof DashboardAnalyzerRoute
   DashboardArchitectRoute: typeof DashboardArchitectRoute
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
@@ -254,7 +214,6 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardAnalyzerRoute: DashboardAnalyzerRoute,
   DashboardArchitectRoute: DashboardArchitectRoute,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
@@ -271,7 +230,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiGenerateRoute: ApiAiGenerateRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
   ApiConnectionsTestRoute: ApiConnectionsTestRoute,
-  ApiQueryExplainRoute: ApiQueryExplainRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

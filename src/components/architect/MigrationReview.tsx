@@ -1,6 +1,7 @@
 // src/components/architect/MigrationReview.tsx
 import { useState } from "react";
-import { AlertTriangle, ShieldAlert, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Copy, ShieldAlert, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { useUIStore } from "@/stores/ui.store";
 import { cn } from "@/lib/cn";
@@ -13,9 +14,23 @@ interface Props {
 export function MigrationReview({ output }: Props) {
   const tab = useUIStore((s) => s.architectTab);
   const setTab = useUIStore((s) => s.setArchitectTab);
-  const [activeSql] = useState(true);
-  void activeSql;
+  const [copied, setCopied] = useState<"migration" | "rollback" | null>(null);
   const confidence = Math.round(output.confidenceScore * 100);
+
+  const copy = async (which: "migration" | "rollback"): Promise<void> => {
+    const sql = which === "migration" ? output.migrationSql : output.rollbackSql;
+    try {
+      await navigator.clipboard.writeText(sql);
+      setCopied(which);
+      toast.success(`${which === "migration" ? "Migration" : "Rollback"} SQL copied`);
+      setTimeout(() => setCopied((c) => (c === which ? null : c)), 1500);
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+
+  const currentSql = tab === "migration" ? output.migrationSql : output.rollbackSql;
+
   return (
     <div className="space-y-4">
       <div className="glass-card p-4">
@@ -50,8 +65,8 @@ export function MigrationReview({ output }: Props) {
                 <AlertTriangle className="h-4 w-4" /> Risks
               </div>
               <ul className="space-y-1 text-xs text-[#8b949e] list-disc pl-4">
-                {output.potentialRisks.map((r) => (
-                  <li key={r}>{r}</li>
+                {output.potentialRisks.map((r, i) => (
+                  <li key={i}>{r}</li>
                 ))}
               </ul>
             </div>
@@ -62,8 +77,8 @@ export function MigrationReview({ output }: Props) {
                 <ShieldAlert className="h-4 w-4" /> Locking
               </div>
               <ul className="space-y-1 text-xs text-[#8b949e] list-disc pl-4">
-                {output.lockingWarnings.map((r) => (
-                  <li key={r}>{r}</li>
+                {output.lockingWarnings.map((r, i) => (
+                  <li key={i}>{r}</li>
                 ))}
               </ul>
             </div>
@@ -72,23 +87,35 @@ export function MigrationReview({ output }: Props) {
       )}
 
       <div className="glass-card p-4">
-        <div className="flex items-center gap-2 mb-3">
-          {(["migration", "rollback"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={cn(
-                "px-3 py-1 rounded-md text-xs capitalize",
-                tab === t ? "bg-[#161b22] text-[#e6edf3]" : "text-[#8b949e] hover:text-[#e6edf3]",
-              )}
-            >
-              {t}
-            </button>
-          ))}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            {(["migration", "rollback"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={cn(
+                  "px-3 py-1 rounded-md text-xs capitalize transition",
+                  tab === t
+                    ? "bg-[#161b22] text-[#e6edf3]"
+                    : "text-[#8b949e] hover:text-[#e6edf3]",
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => copy(tab)}
+            className="flex items-center gap-1.5 btn-primary rounded-md px-3 py-1.5 text-xs font-medium"
+          >
+            {copied === tab ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            {copied === tab ? "Copied" : `Copy ${tab === "migration" ? "Migration" : "Rollback"}`}
+          </button>
         </div>
         <MonacoEditor
-          value={tab === "migration" ? output.migrationSql : output.rollbackSql}
+          value={currentSql}
           readOnly
           language="sql"
           height="380px"
@@ -99,6 +126,10 @@ export function MigrationReview({ output }: Props) {
             Affected: {output.affectedTables.join(", ")}
           </div>
         )}
+        <p className="mt-3 text-[11px] text-[#8b949e]">
+          Review carefully, then paste into your SQL client. Nothing is executed against your
+          database from this app.
+        </p>
       </div>
     </div>
   );

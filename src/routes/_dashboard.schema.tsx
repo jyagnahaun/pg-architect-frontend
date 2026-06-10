@@ -6,8 +6,9 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 import { SchemaTree } from "@/components/schema/SchemaTree";
 import { TableDetail } from "@/components/schema/TableDetail";
-import { AIInsightsPanel } from "@/components/schema/AIInsightsPanel";
+import { ConventionBadge } from "@/components/schema/ConventionBadge";
 import { buildConnectionString } from "@/lib/pg-pool";
+import { detectConventions } from "@/lib/convention-detector";
 import type { DbSchema, DbTable } from "@/types/database.types";
 import type { ApiResponse } from "@/types/api.types";
 
@@ -68,11 +69,13 @@ function SchemaPage() {
     return <div className="p-8 text-sm text-[#8b949e]">Select a connection first.</div>;
   }
 
+  const profile = schema ? detectConventions(schema) : null;
+
   return (
     <div className="flex h-screen">
       <div className="w-72 border-r border-white/8 bg-[#0d1117] flex flex-col">
         <div className="p-4 border-b border-white/8 flex items-center justify-between">
-          <div>
+          <div className="min-w-0">
             <div className="text-xs uppercase text-[#8b949e]">Database</div>
             <div className="text-sm font-medium truncate">{active.label}</div>
           </div>
@@ -94,14 +97,14 @@ function SchemaPage() {
           )}
         </div>
       </div>
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-6 space-y-6">
+        {profile && <ConventionBadge profile={profile} />}
         {selected ? (
-          <div className="space-y-6">
-            <TableDetail table={selected} />
-            <AIInsightsPanel table={selected} onGenerateFix={(prompt) => toast.info(prompt)} />
-          </div>
+          <TableDetail table={selected} />
         ) : (
-          <div className="text-sm text-[#8b949e]">Select a table to inspect.</div>
+          <div className="text-sm text-[#8b949e]">
+            {schema ? "Select a table to inspect." : "Sync the schema to begin."}
+          </div>
         )}
       </div>
     </div>
