@@ -1,6 +1,6 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Database, Table2, Sparkles, Activity, History, Settings } from "lucide-react";
+import { Database, Table2, Sparkles, History, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useConnectionStore } from "@/stores/connection.store";
 
@@ -8,7 +8,6 @@ const NAV = [
   { to: "/connections", label: "Connections", icon: Database },
   { to: "/schema", label: "Schema", icon: Table2 },
   { to: "/architect", label: "Architect AI", icon: Sparkles },
-  { to: "/analyzer", label: "Query Analyzer", icon: Activity },
   { to: "/history", label: "History", icon: History },
 ] as const;
 
