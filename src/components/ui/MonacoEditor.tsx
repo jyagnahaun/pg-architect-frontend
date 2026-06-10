@@ -73,7 +73,7 @@ export function MonacoEditor({
   height = "320px",
   onRun,
   filename = "migration.sql",
-}: MonacoEditorProps): JSX.Element {
+}: MonacoEditorProps): ReactElement {
   const valueRef = useRef(value);
   valueRef.current = value;
 

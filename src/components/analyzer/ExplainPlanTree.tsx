@@ -33,7 +33,7 @@ function colorFor(nodeType: string, totalCost: number): string {
   return "text-slate-300";
 }
 
-function renderNode(node: PlanNode, depth: number, key: string): JSX.Element {
+function renderNode(node: PlanNode, depth: number, key: string): ReactElement {
   const nodeType = node["Node Type"] ?? "Unknown";
   const cost = node["Total Cost"] ?? 0;
   return (
