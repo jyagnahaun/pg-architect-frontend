@@ -1,0 +1,159 @@
+// src/routes/_dashboard.architect.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Send } from "lucide-react";
+import { useConnectionStore } from "@/stores/connection.store";
+import { StepLoader } from "@/components/architect/StepLoader";
+import { MigrationReview } from "@/components/architect/MigrationReview";
+import type { AIGenerationOutput } from "@/types/migration.types";
+
+export const Route = createFileRoute("/_dashboard/architect")({
+  head: () => ({ meta: [{ title: "Architect AI — DB Architect" }] }),
+  component: ArchitectPage,
+});
+
+const STEPS = [
+  "Analyzing existing schema conventions",
+  "Drafting migration SQL",
+  "Reviewing zero-downtime safety",
+  "Generating rollback plan",
+];
+
+function tryParseJson(text: string): AIGenerationOutput | null {
+  const trimmed = text.trim().replace(/^```json\s*/i, "").replace(/```\s*$/i, "");
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const obj = JSON.parse(trimmed.slice(start, end + 1)) as Partial<AIGenerationOutput>;
+    if (typeof obj.migrationSql !== "string") return null;
+    return {
+      analysis: obj.analysis ?? "",
+      migrationSql: obj.migrationSql,
+      rollbackSql: obj.rollbackSql ?? "",
+      affectedTables: obj.affectedTables ?? [],
+      potentialRisks: obj.potentialRisks ?? [],
+      lockingWarnings: obj.lockingWarnings ?? [],
+      confidenceScore: obj.confidenceScore ?? 0,
+      conventionsDetected: obj.conventionsDetected ?? [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function ArchitectPage() {
+  const active = useConnectionStore((s) =>
+    s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
+  );
+  const schema = useConnectionStore((s) =>
+    active ? s.schemaCache[active.id] ?? null : null,
+  );
+  const [prompt, setPrompt] = useState("");
+  const [step, setStep] = useState(0);
+  const [streaming, setStreaming] = useState(false);
+  const [streamText, setStreamText] = useState("");
+  const [result, setResult] = useState<AIGenerationOutput | null>(null);
+
+  const generate = async (): Promise<void> => {
+    if (!active || !schema) {
+      toast.error("Sync a schema first");
+      return;
+    }
+    if (!prompt.trim()) return;
+    setStreaming(true);
+    setResult(null);
+    setStreamText("");
+    setStep(0);
+    const stepTimer = setInterval(() => {
+      setStep((s) => (s < STEPS.length - 1 ? s + 1 : s));
+    }, 1500);
+    try {
+      const res = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, schema, connectionId: active.id }),
+      });
+      if (!res.ok || !res.body) {
+        const errBody = await res.text();
+        toast.error("Generation failed", { description: errBody.slice(0, 200) });
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        setStreamText(buf);
+      }
+      setStep(STEPS.length - 1);
+      const parsed = tryParseJson(buf);
+      if (parsed) {
+        setResult(parsed);
+        toast.success("Migration ready");
+      } else {
+        toast.error("Could not parse AI output as JSON");
+      }
+    } catch (err) {
+      toast.error("Network error", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      clearInterval(stepTimer);
+      setStreaming(false);
+    }
+  };
+
+  return (
+    <div className="p-8 max-w-5xl mx-auto space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold">Architect AI</h1>
+        <p className="text-sm text-[#8b949e] mt-1">
+          Describe a schema change in plain English. Get production-safe, zero-downtime SQL with
+          rollback.
+        </p>
+      </header>
+
+      <div className="glass-card p-4">
+        <textarea
+          className="w-full bg-transparent text-sm focus:outline-none resize-none min-h-[100px]"
+          placeholder="e.g. Add a soft-delete column to users with proper indexing"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          disabled={streaming}
+        />
+        <div className="flex items-center justify-between mt-2">
+          <div className="text-[11px] text-[#8b949e]">
+            {schema ? `${schema.tables.length} tables in context` : "No schema synced"}
+          </div>
+          <button
+            type="button"
+            onClick={generate}
+            disabled={streaming || !prompt.trim()}
+            className="btn-primary rounded-md px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-60"
+          >
+            <Send className="h-3 w-3" /> Generate
+          </button>
+        </div>
+      </div>
+
+      {streaming && <StepLoader currentStep={step} steps={STEPS} />}
+
+      {streaming && streamText && !result && (
+        <div className="glass-card p-4">
+          <div className="text-[11px] uppercase tracking-wide text-[#8b949e] mb-2">
+            Streaming…
+          </div>
+          <pre className="text-[11px] font-mono text-[#8b949e] whitespace-pre-wrap max-h-64 overflow-auto">
+            {streamText.slice(-2000)}
+          </pre>
+        </div>
+      )}
+
+      {result && <MigrationReview output={result} />}
+    </div>
+  );
+}
