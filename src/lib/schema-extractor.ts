@@ -1,6 +1,6 @@
 // src/lib/schema-extractor.ts
 import pg from "pg";
-import { createPgClient } from "./pg-pool";
+import { createPgClient } from "./pg-pool.server";
 import type {
   DbColumn,
   DbConstraint,

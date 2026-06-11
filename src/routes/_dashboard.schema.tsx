@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/stores/connection.store";
 import { SchemaTree } from "@/components/schema/SchemaTree";
 import { TableDetail } from "@/components/schema/TableDetail";
 import { ConventionBadge } from "@/components/schema/ConventionBadge";
-import { buildConnectionString } from "@/lib/pg-pool";
+import { buildConnectionString } from "@/lib/connection-string";
 import { detectConventions } from "@/lib/convention-detector";
 import type { DbSchema, DbTable } from "@/types/database.types";
 import type { ApiResponse } from "@/types/api.types";
