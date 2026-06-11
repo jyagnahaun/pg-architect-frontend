@@ -33,9 +33,20 @@ export function ConnectionForm() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const engine = getEngine(form.engine);
+
   const handleTestAndSave = async (): Promise<void> => {
     if (!form.label || !form.host || !form.database || !form.username) {
       toast.error("Fill in all required fields");
+      return;
+    }
+    if (!engine.liveDriver) {
+      // No driver in the Worker runtime — save without live verification.
+      addConnection({ ...form, pgVersion: null });
+      toast.success(`${engine.label} connection saved`, {
+        description: "Live connection testing isn't available for this engine yet. Schema will use the AI dialect target.",
+      });
+      setForm(initial);
       return;
     }
     setTesting(true);
