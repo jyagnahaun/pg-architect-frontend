@@ -8,7 +8,7 @@ import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/_dashboard/history")({
-  head: () => ({ meta: [{ title: "History — DB Architect" }] }),
+  head: () => ({ meta: [{ title: "History — SchemaPilot" }] }),
   component: HistoryPage,
 });
 

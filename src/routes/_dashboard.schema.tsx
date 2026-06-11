@@ -13,7 +13,7 @@ import type { DbSchema, DbTable } from "@/types/database.types";
 import type { ApiResponse } from "@/types/api.types";
 
 export const Route = createFileRoute("/_dashboard/schema")({
-  head: () => ({ meta: [{ title: "Schema — DB Architect" }] }),
+  head: () => ({ meta: [{ title: "Schema — SchemaPilot" }] }),
   component: SchemaPage,
 });
 

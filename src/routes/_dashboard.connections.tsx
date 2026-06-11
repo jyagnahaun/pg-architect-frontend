@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/stores/connection.store";
 export const Route = createFileRoute("/_dashboard/connections")({
   head: () => ({
     meta: [
-      { title: "Connections — DB Architect" },
+      { title: "Connections — SchemaPilot" },
       { name: "description", content: "Manage your PostgreSQL database connections." },
     ],
   }),

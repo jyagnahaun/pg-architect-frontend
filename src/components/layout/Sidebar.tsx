@@ -24,7 +24,7 @@ export function Sidebar() {
             <Database className="h-4 w-4 text-white" />
           </div>
           <div>
-            <div className="text-sm font-semibold">DB Architect</div>
+            <div className="text-sm font-semibold">SchemaPilot</div>
             <div className="text-[11px] text-[#8b949e]">PostgreSQL AI</div>
           </div>
         </div>

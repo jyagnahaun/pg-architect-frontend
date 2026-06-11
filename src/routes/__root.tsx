@@ -79,9 +79,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DB Architect AI — PostgreSQL Schema & Migration Studio" },
+      { title: "SchemaPilot — PostgreSQL Schema & Migration Studio" },
       { name: "description", content: "AI-powered PostgreSQL schema analysis, zero-downtime migration generation, and query performance optimization." },
-      { property: "og:title", content: "DB Architect AI" },
+      { property: "og:title", content: "SchemaPilot" },
       { property: "og:description", content: "AI-powered PostgreSQL migration & query analysis." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

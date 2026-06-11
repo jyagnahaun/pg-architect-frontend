@@ -12,7 +12,7 @@ import { selectRelevantTables, compactTableSnapshot } from "@/lib/relevant-table
 import type { AIGenerationOutput } from "@/types/migration.types";
 
 export const Route = createFileRoute("/_dashboard/architect")({
-  head: () => ({ meta: [{ title: "Architect AI — DB Architect" }] }),
+  head: () => ({ meta: [{ title: "Architect AIS — SchemaPilot" }] }),
   component: ArchitectPage,
 });
 
