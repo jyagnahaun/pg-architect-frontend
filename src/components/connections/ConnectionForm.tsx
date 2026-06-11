@@ -10,13 +10,13 @@ interface TestData {
 }
 
 const initial: Omit<ConnectionEntry, "id"> = {
-  label: "",
-  host: "",
+  label: "Local PostgreSQL",
+  host: "localhost",
   port: 5432,
-  database: "",
-  username: "",
-  password: "",
-  sslMode: "require",
+  database: "pg_architect",
+  username: "postgres",
+  password: "Welcome123!",
+  sslMode: "disable",
   poolSize: 5,
   pgVersion: null,
   lastSyncedAt: null,

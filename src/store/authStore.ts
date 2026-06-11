@@ -1,0 +1,77 @@
+import apiClient from '../types/apiClient';
+
+const TOKEN_KEY = 'accessToken';
+
+export function setAuthToken(token: string | null) {
+  if (token) {
+    try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+    if (apiClient && apiClient.defaults) apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    try { window.dispatchEvent(new CustomEvent('auth:login')); } catch (e) {}
+  } else {
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    if (apiClient && apiClient.defaults) delete apiClient.defaults.headers.common['Authorization'];
+    try { window.dispatchEvent(new CustomEvent('auth:logout')); } catch (e) {}
+  }
+}
+
+export function getAuthToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
+}
+
+// Backwards-compatible aliases expected by other modules
+export const setToken = setAuthToken;
+export const getToken = getAuthToken;
+
+export async function login(email: string, password: string) {
+  try {
+    const res = await apiClient.post('/auth/login', { email, password });
+    const token = res.data?.data?.token ?? res.data?.token ?? res.data?.data?.accessToken ?? null;
+    if (token) setAuthToken(token);
+    return res.data;
+  } catch (err: any) {
+    const serverData = err?.response?.data;
+    if (serverData && typeof serverData === 'object') return serverData;
+    return { success: false, error: err?.message || 'Network error' };
+  }
+}
+
+export async function register(payload: { email: string; password: string; full_name?: string; role?: string }) {
+  try {
+    const res = await apiClient.post('/auth/register', payload);
+    const token = res.data?.data?.token ?? res.data?.token ?? res.data?.data?.accessToken ?? null;
+    if (token) setAuthToken(token);
+    return res.data;
+  } catch (err: any) {
+    const serverData = err?.response?.data;
+    if (serverData && typeof serverData === 'object') return serverData;
+    return { success: false, error: err?.message || 'Network error' };
+  }
+}
+
+export async function me() {
+  const res = await apiClient.get('/auth/me');
+  return res.data?.data || null;
+}
+
+export async function logout() {
+  try { await apiClient.post('/auth/logout'); } catch (e) {}
+  setAuthToken(null);
+}
+
+export async function forgotPassword(email: string) {
+  const res = await apiClient.post('/auth/forgot-password', { email });
+  return res.data?.data || null;
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+  const res = await apiClient.post('/auth/reset-password', { token, newPassword });
+  return res.data?.data || null;
+}
+
+// initialize client header if token exists
+try {
+  const t = getAuthToken();
+  if (t && apiClient && apiClient.defaults) apiClient.defaults.headers.common['Authorization'] = `Bearer ${t}`;
+} catch (e) {}
+
+export default { setAuthToken, getAuthToken, login, register, me, logout, forgotPassword, resetPassword };

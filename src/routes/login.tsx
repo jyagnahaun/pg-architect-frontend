@@ -5,6 +5,7 @@ import { Database } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -26,6 +27,7 @@ interface AuthResponse {
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,27 +49,27 @@ function LoginPage() {
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/auth/${mode}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const body: AuthResponse = await res.json().catch(() => ({ success: false }));
-      if (!res.ok || !body.success) {
-        setError(body.error ?? `${mode === "login" ? "Login" : "Registration"} failed.`);
-        return;
-      }
-      if (mode === "register") {
+      if (mode === "login") {
+        const { data, error } = await signIn(email, password);
+        if (error) {
+          setError(error.message);
+          return;
+        }
+        if (data?.user) {
+          sessionStorage.setItem("dba_user_email", data.user.email);
+          sessionStorage.setItem("dba_user_id", data.user.id);
+        }
+        navigate({ to: "/connections" });
+      } else {
+        const { data, error } = await signUp(email, password);
+        if (error) {
+          setError(error.message);
+          return;
+        }
         setInfo("Account created. You can sign in now.");
         setMode("login");
         setPassword("");
-        return;
       }
-      if (body.data) {
-        sessionStorage.setItem("dba_user_email", body.data.email);
-        sessionStorage.setItem("dba_user_id", body.data.id);
-      }
-      navigate({ to: "/connections" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed.");
     } finally {

@@ -81,7 +81,8 @@ function ArchitectPage() {
     }, 1800);
 
     try {
-      const res = await fetch("/api/ai/generate", {
+      const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3002/api";
+      const res = await fetch(`${baseUrl}/architect/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

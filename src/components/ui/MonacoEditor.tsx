@@ -160,7 +160,7 @@ export function MonacoEditor({
           options={{
             readOnly,
             minimap: { enabled: false },
-            automaticLayout: false,
+            automaticLayout: true,
             wordWrap: "on",
             lineNumbers: "on",
             smoothScrolling: true,
