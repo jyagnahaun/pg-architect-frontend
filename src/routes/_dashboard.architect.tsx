@@ -84,6 +84,7 @@ function ArchitectPage() {
 
     try {
       const { provider: aiProvider, model: aiModel, apiKey: aiKey } = useAiSettingsStore.getState();
+      const engine = getEngine(active.engine);
       const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3002/api";
       const res = await fetch(`${baseUrl}/architect/generate`, {
         method: "POST",
@@ -93,6 +94,9 @@ function ArchitectPage() {
           profile,
           relevantTables: relevant,
           totalTables: schema.tables.length,
+          engineId: engine.id,
+          engineLabel: engine.label,
+          dialectHint: engine.dialectHint,
           aiProvider,
           aiModel,
           aiKey,
