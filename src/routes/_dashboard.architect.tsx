@@ -11,6 +11,7 @@ import { detectConventions } from "@/lib/convention-detector";
 import { selectRelevantTables, compactTableSnapshot } from "@/lib/relevant-tables";
 import type { AIGenerationOutput } from "@/types/migration.types";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
+import { getEngine } from "@/lib/db-engines";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AIS — SchemaPilot" }] }),
