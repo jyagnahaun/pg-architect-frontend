@@ -9,27 +9,58 @@ import type { AIGenerationOutput } from "@/types/migration.types";
 
 interface Props {
   output: AIGenerationOutput;
+  dbType?: string;
 }
 
-export function MigrationReview({ output }: Props) {
+export function MigrationReview({ output, dbType = "postgresql" }: Props) {
   const tab = useUIStore((s) => s.architectTab);
   const setTab = useUIStore((s) => s.setArchitectTab);
   const [copied, setCopied] = useState<"migration" | "rollback" | null>(null);
   const confidence = Math.round(output.confidenceScore * 100);
 
+  const isNoSql = ["mongodb", "redis", "elasticsearch"].includes(dbType);
+  const scriptLabel = isNoSql ? "Script" : "SQL";
+
   const copy = async (which: "migration" | "rollback"): Promise<void> => {
-    const sql = which === "migration" ? output.migrationSql : output.rollbackSql;
+    const code = which === "migration" ? output.migrationSql : output.rollbackSql;
     try {
-      await navigator.clipboard.writeText(sql);
+      await navigator.clipboard.writeText(code);
       setCopied(which);
-      toast.success(`${which === "migration" ? "Migration" : "Rollback"} SQL copied`);
+      toast.success(`${which === "migration" ? "Migration" : "Rollback"} ${scriptLabel} copied`);
       setTimeout(() => setCopied((c) => (c === which ? null : c)), 1500);
     } catch {
       toast.error("Copy failed");
     }
   };
 
-  const currentSql = tab === "migration" ? output.migrationSql : output.rollbackSql;
+  const currentCode = tab === "migration" ? output.migrationSql : output.rollbackSql;
+
+  const getEditorLanguage = () => {
+    switch (dbType) {
+      case "mongodb":
+        return "javascript";
+      case "elasticsearch":
+        return "json";
+      case "redis":
+        return "shell";
+      default:
+        return "sql";
+    }
+  };
+
+  const getFilename = () => {
+    const isMigration = tab === "migration";
+    switch (dbType) {
+      case "mongodb":
+        return isMigration ? "migration.js" : "rollback.js";
+      case "elasticsearch":
+        return isMigration ? "migration.json" : "rollback.json";
+      case "redis":
+        return isMigration ? "migration.sh" : "rollback.sh";
+      default:
+        return isMigration ? "migration.sql" : "rollback.sql";
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -115,19 +146,63 @@ export function MigrationReview({ output }: Props) {
           </button>
         </div>
         <MonacoEditor
-          value={currentSql}
+          value={currentCode}
           readOnly
-          language="sql"
+          language={getEditorLanguage()}
           height="380px"
-          filename={tab === "migration" ? "migration.sql" : "rollback.sql"}
+          filename={getFilename()}
         />
         {output.affectedTables.length > 0 && (
           <div className="mt-3 text-xs text-[#8b949e]">
-            Affected: {output.affectedTables.join(", ")}
+            Affected {dbType === "mongodb" ? "Collections" : "Tables"}: {output.affectedTables.join(", ")}
           </div>
         )}
-        <p className="mt-3 text-[11px] text-[#8b949e]">
-          Review carefully, then paste into your SQL client. Nothing is executed against your
+        {output.createdDetails && output.createdDetails.length > 0 && (
+          <div className="mt-6 space-y-4 border-t border-white/8 pt-4">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#8b949e] flex items-center gap-1.5">
+              Schema Explanations
+            </h4>
+            <div className="space-y-4">
+              {output.createdDetails.map((table, tIdx) => (
+                <div key={tIdx} className="rounded-lg bg-[#0d1117]/60 border border-white/5 p-4 space-y-3">
+                  <div>
+                    <h5 className="text-sm font-semibold text-[#e6edf3] flex items-center gap-2">
+                      <span className="text-xs px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                        {dbType === "mongodb" ? "Collection" : "Table"}
+                      </span>
+                      {table.name}
+                    </h5>
+                    <p className="text-xs text-[#8b949e] mt-1">{table.purpose}</p>
+                  </div>
+                  {table.columns && table.columns.length > 0 && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-white/5 text-[#8b949e] text-[10px] uppercase font-bold tracking-wider">
+                            <th className="py-2 pr-4">{dbType === "mongodb" ? "Field" : "Column"}</th>
+                            <th className="py-2 pr-4">Type</th>
+                            <th className="py-2">Description</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {table.columns.map((col, cIdx) => (
+                            <tr key={cIdx}>
+                              <td className="py-2 pr-4 font-mono text-[#e6edf3] font-medium">{col.name}</td>
+                              <td className="py-2 pr-4 font-mono text-[#38bdf8]">{col.type}</td>
+                              <td className="py-2 text-[#8b949e]">{col.description}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="mt-4 text-[11px] text-[#8b949e] border-t border-white/5 pt-3">
+          Review carefully, then paste into your {isNoSql ? "database client" : "SQL client"}. Nothing is executed against your
           database from this app.
         </p>
       </div>

@@ -1,5 +1,17 @@
 // src/types/migration.types.ts
 
+export interface CreatedColumnDetail {
+  name: string;
+  type: string;
+  description: string;
+}
+
+export interface CreatedTableDetail {
+  name: string;
+  purpose: string;
+  columns: CreatedColumnDetail[];
+}
+
 export interface AIGenerationOutput {
   analysis: string;
   migrationSql: string;
@@ -9,6 +21,7 @@ export interface AIGenerationOutput {
   lockingWarnings: string[];
   confidenceScore: number;
   conventionsDetected: string[];
+  createdDetails?: CreatedTableDetail[];
 }
 
 export interface MigrationRecord {

@@ -206,9 +206,6 @@ function SettingsPage() {
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="text-[10px] text-[#8b949e] mt-1">
-              If left blank, the application will fallback to the default keys configured on the backend server.
-            </p>
           </div>
         </div>
 

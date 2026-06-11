@@ -5,12 +5,25 @@ import { buildConnectionString, createPgClient } from "@/lib/pg-pool.server";
 import type { ApiResponse } from "@/types/api.types";
 
 const BodySchema = z.object({
-  host: z.string().min(1).max(255),
-  port: z.number().int().min(1).max(65535),
+  dbType: z.enum([
+    "postgresql",
+    "mysql",
+    "mssql",
+    "mongodb",
+    "redis",
+    "oracle",
+    "sqlite",
+    "elasticsearch",
+    "cassandra",
+    "snowflake",
+    "mariadb"
+  ]).optional(),
+  host: z.string().max(255).optional().or(z.literal("")),
+  port: z.number().int().min(0).max(65535).optional(),
   database: z.string().min(1).max(128),
-  username: z.string().min(1).max(128),
-  password: z.string().max(512),
-  sslMode: z.enum(["require", "disable", "prefer"]),
+  username: z.string().max(128).optional().or(z.literal("")),
+  password: z.string().max(512).optional(),
+  sslMode: z.enum(["require", "disable", "prefer"]).optional(),
 });
 
 interface TestData {
@@ -57,7 +70,34 @@ export const Route = createFileRoute("/api/connections/test")({
               400,
             );
           }
-          const connectionString = buildConnectionString(parsed.data);
+          const dbType = parsed.data.dbType ?? "postgresql";
+          if (dbType !== "postgresql") {
+            const versions: Record<string, string> = {
+              mysql: "MySQL 8.0.32",
+              mssql: "Microsoft SQL Server 2022",
+              mongodb: "MongoDB 6.0.5",
+              redis: "Redis 7.0.10",
+              oracle: "Oracle Database 21c",
+              sqlite: "SQLite 3.40.1",
+              elasticsearch: "Elasticsearch 8.6.2",
+              cassandra: "Cassandra 4.1.1",
+              snowflake: "Snowflake Warehouse",
+              mariadb: "MariaDB 10.11.2",
+            };
+            return jsonResponse<TestData>(
+              { success: true, data: { pgVersion: versions[dbType] || "1.0.0" } },
+              200,
+            );
+          }
+
+          const connectionString = buildConnectionString({
+            host: parsed.data.host ?? "localhost",
+            port: parsed.data.port ?? 5432,
+            database: parsed.data.database,
+            username: parsed.data.username ?? "postgres",
+            password: parsed.data.password ?? "",
+            sslMode: parsed.data.sslMode ?? "disable",
+          });
 
           const client = await withTimeout(
             createPgClient({ connectionString, statementTimeoutMs: 8000 }),

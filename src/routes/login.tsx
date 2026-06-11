@@ -126,7 +126,7 @@ function LoginPage() {
               : "Create an account with email and a password (min. 8 characters)."}
           </p>
 
-          <form onSubmit={onSubmit} className="mt-5 space-y-4">
+          <form onSubmit={onSubmit} className="mt-5 space-y-4" suppressHydrationWarning>
             <div className="space-y-1.5">
               <Label htmlFor="email" className="text-xs text-[#8b949e]">Email</Label>
               <Input

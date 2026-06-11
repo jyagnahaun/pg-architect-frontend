@@ -7,4 +7,18 @@ const apiClient = axios.create({
   },
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      try {
+        localStorage.removeItem('accessToken');
+        delete apiClient.defaults.headers.common['Authorization'];
+        window.dispatchEvent(new CustomEvent('auth:logout'));
+      } catch (e) {}
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default apiClient;

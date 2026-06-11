@@ -1,8 +1,18 @@
 // src/routes/_dashboard.tsx
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Sidebar } from "@/components/layout/Sidebar";
+import authStore from "../store/authStore";
 
 export const Route = createFileRoute("/_dashboard")({
+  beforeLoad: () => {
+    // Only check on the client — localStorage is unavailable during SSR
+    if (typeof window !== "undefined") {
+      const token = authStore.getAuthToken();
+      if (!token) {
+        throw redirect({ to: "/login" });
+      }
+    }
+  },
   component: DashboardLayout,
 });
 

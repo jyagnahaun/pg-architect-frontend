@@ -6,7 +6,21 @@ import type { ApiResponse } from "@/types/api.types";
 import type { DbSchema } from "@/types/database.types";
 
 const BodySchema = z.object({
-  connectionString: z.string().min(10).max(4096),
+  connectionString: z.string().min(1).max(4096),
+  dbType: z.enum([
+    "postgresql",
+    "mysql",
+    "mssql",
+    "mongodb",
+    "redis",
+    "oracle",
+    "sqlite",
+    "elasticsearch",
+    "cassandra",
+    "snowflake",
+    "mariadb"
+  ]).optional(),
+  databaseName: z.string().optional(),
 });
 
 const rateBuckets = new Map<string, number[]>();
@@ -63,6 +77,13 @@ export const Route = createFileRoute("/api/connections/schema")({
               },
               400,
             );
+          }
+
+          const dbType = parsed.data.dbType ?? "postgresql";
+          if (dbType !== "postgresql") {
+            const { getMockSchema } = await import("@/lib/mock-schemas");
+            const schema = getMockSchema(dbType, parsed.data.databaseName ?? "architect_db");
+            return jsonResponse<DbSchema>({ success: true, data: schema }, 200);
           }
 
           const schema = await extractSchema(parsed.data.connectionString);

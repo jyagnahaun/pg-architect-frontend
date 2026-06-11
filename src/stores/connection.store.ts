@@ -8,6 +8,7 @@ import type { DbSchema } from "@/types/database.types";
 export interface ConnectionEntry {
   id: string;
   label: string;
+  dbType?: "postgresql" | "mysql" | "mssql" | "mongodb" | "redis" | "oracle" | "sqlite" | "elasticsearch" | "cassandra" | "snowflake" | "mariadb";
   host: string;
   port: number;
   database: string;
@@ -17,6 +18,32 @@ export interface ConnectionEntry {
   poolSize: number;
   pgVersion: string | null;
   lastSyncedAt: string | null;
+
+  // Database-specific fields
+  instanceName?: string;
+  encrypt?: boolean;
+  
+  mongoUri?: string;
+  mongoUseUri?: boolean;
+  authSource?: string;
+  replicaSet?: string;
+  
+  redisDbNumber?: number;
+  redisTls?: boolean;
+  
+  oracleSidOrService?: "sid" | "service";
+  oracleSidOrServiceName?: string;
+  
+  apiKey?: string;
+  elasticIndex?: string;
+  
+  cassandraKeyspace?: string;
+  cassandraDatacenter?: string;
+  
+  snowflakeAccount?: string;
+  snowflakeSchema?: string;
+  snowflakeWarehouse?: string;
+  snowflakeRole?: string;
 }
 
 export type SyncStatus = "idle" | "syncing" | "error";

@@ -30,24 +30,31 @@ function SchemaPage() {
 
   const sync = async (): Promise<void> => {
     if (!active) return;
-    if (!active.password) {
+    const isSqlite = active.dbType === "sqlite";
+    if (!isSqlite && !active.password) {
       toast.error("Password required. Re-enter on Connections page.");
       return;
     }
     setSyncing(true);
     try {
-      const connectionString = buildConnectionString({
-        host: active.host,
-        port: active.port,
-        database: active.database,
-        username: active.username,
-        password: active.password,
-        sslMode: active.sslMode,
-      });
+      const connectionString = isSqlite
+        ? active.database
+        : buildConnectionString({
+            host: active.host,
+            port: active.port,
+            database: active.database,
+            username: active.username,
+            password: active.password,
+            sslMode: active.sslMode,
+          });
       const res = await fetch("/api/connections/schema", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ connectionString }),
+        body: JSON.stringify({
+          connectionString,
+          dbType: active.dbType ?? "postgresql",
+          databaseName: active.database,
+        }),
       });
       const json = (await res.json()) as ApiResponse<DbSchema>;
       if (!json.success) {

@@ -41,6 +41,7 @@ function tryParseJson(text: string): AIGenerationOutput | null {
       lockingWarnings: obj.lockingWarnings ?? [],
       confidenceScore: obj.confidenceScore ?? 0,
       conventionsDetected: obj.conventionsDetected ?? [],
+      createdDetails: obj.createdDetails ?? [],
     };
   } catch {
     return null;
@@ -92,6 +93,7 @@ function ArchitectPage() {
           profile,
           relevantTables: relevant,
           totalTables: schema.tables.length,
+          dbType: active.dbType ?? "postgresql",
           aiProvider,
           aiModel,
           aiKey,
@@ -181,7 +183,7 @@ function ArchitectPage() {
         </div>
       )}
 
-      {result && <MigrationReview output={result} />}
+      {result && <MigrationReview output={result} dbType={active?.dbType} />}
     </div>
   );
 }
