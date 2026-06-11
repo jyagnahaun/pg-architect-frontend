@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useConnectionStore, type ConnectionEntry } from "@/stores/connection.store";
 import type { ApiResponse } from "@/types/api.types";
+import { DB_ENGINES, DB_ENGINE_CATEGORIES, getEngine, type DbEngineId } from "@/lib/db-engines";
 
 interface TestData {
   pgVersion: string;
@@ -11,6 +12,7 @@ interface TestData {
 
 const initial: Omit<ConnectionEntry, "id"> = {
   label: "Local PostgreSQL",
+  engine: "postgresql",
   host: "localhost",
   port: 5432,
   database: "pg_architect",
@@ -31,9 +33,20 @@ export function ConnectionForm() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const engine = getEngine(form.engine);
+
   const handleTestAndSave = async (): Promise<void> => {
     if (!form.label || !form.host || !form.database || !form.username) {
       toast.error("Fill in all required fields");
+      return;
+    }
+    if (!engine.liveDriver) {
+      // No driver in the Worker runtime — save without live verification.
+      addConnection({ ...form, pgVersion: null });
+      toast.success(`${engine.label} connection saved`, {
+        description: "Live connection testing isn't available for this engine yet. Schema will use the AI dialect target.",
+      });
+      setForm(initial);
       return;
     }
     setTesting(true);
@@ -79,6 +92,39 @@ export function ConnectionForm() {
           onChange={(e) => update("label", e.target.value)}
           placeholder="Production DB"
         />
+      </div>
+      <div>
+        <label className="block text-xs text-[#8b949e] mb-1">Database Engine</label>
+        <select
+          className={inputCls}
+          value={form.engine}
+          onChange={(e) => {
+            const id = e.target.value as DbEngineId;
+            const next = getEngine(id);
+            setForm((prev) => ({
+              ...prev,
+              engine: id,
+              port: next.defaultPort ?? prev.port,
+            }));
+          }}
+        >
+          {DB_ENGINE_CATEGORIES.map((cat) => (
+            <optgroup key={cat} label={cat}>
+              {DB_ENGINES.filter((e) => e.category === cat).map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.label}
+                  {e.liveDriver ? " — live test" : ""}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        {!engine.liveDriver && (
+          <p className="mt-1 text-[11px] text-[#8b949e]">
+            Live connection testing isn't wired for {engine.label} yet. The Architect AI will still
+            target this dialect when generating schema.
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
