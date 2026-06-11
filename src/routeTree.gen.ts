@@ -18,6 +18,8 @@ import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.co
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
+import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
 
 const LoginRoute = LoginRouteImport.update({
@@ -64,6 +66,16 @@ const ApiConnectionsSchemaRoute = ApiConnectionsSchemaRouteImport.update({
   path: '/api/connections/schema',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
+  id: '/api/auth/register',
+  path: '/api/auth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
   id: '/api/ai/generate',
   path: '/api/ai/generate',
@@ -78,6 +90,8 @@ export interface FileRoutesByFullPath {
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
 }
@@ -89,6 +103,8 @@ export interface FileRoutesByTo {
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
 }
@@ -102,6 +118,8 @@ export interface FileRoutesById {
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
 }
@@ -115,6 +133,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/schema'
     | '/api/ai/generate'
+    | '/api/auth/login'
+    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +146,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/schema'
     | '/api/ai/generate'
+    | '/api/auth/login'
+    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
   id:
@@ -138,6 +160,8 @@ export interface FileRouteTypes {
     | '/_dashboard/history'
     | '/_dashboard/schema'
     | '/api/ai/generate'
+    | '/api/auth/login'
+    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
   fileRoutesById: FileRoutesById
@@ -147,6 +171,8 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiAiGenerateRoute: typeof ApiAiGenerateRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
   ApiConnectionsTestRoute: typeof ApiConnectionsTestRoute
 }
@@ -216,6 +242,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConnectionsSchemaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/register': {
+      id: '/api/auth/register'
+      path: '/api/auth/register'
+      fullPath: '/api/auth/register'
+      preLoaderRoute: typeof ApiAuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai/generate': {
       id: '/api/ai/generate'
       path: '/api/ai/generate'
@@ -249,6 +289,8 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiAiGenerateRoute: ApiAiGenerateRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
   ApiConnectionsTestRoute: ApiConnectionsTestRoute,
 }
