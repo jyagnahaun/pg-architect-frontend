@@ -51,7 +51,7 @@ interface RawIndexRow {
   idx_scan: string | number | null;
   index_type: string;
   predicate: string | null;
-  columns: string[] | null;
+  columns: string[] | string | null;
 }
 
 interface RawPolicyRow {
@@ -232,6 +232,39 @@ function extractFunctionName(actionStatement: string): string {
   return m ? m[1] : actionStatement;
 }
 
+function parsePgArray(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return val.map(String);
+  }
+  if (typeof val === "string") {
+    let str = val.trim();
+    if (str.startsWith("{") && str.endsWith("}")) {
+      str = str.slice(1, -1);
+      if (!str) return [];
+      const result: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < str.length; i++) {
+        const char = str[i];
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          result.push(current.trim().replace(/^"|"$/g, ""));
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      if (current || str.endsWith(",")) {
+        result.push(current.trim().replace(/^"|"$/g, ""));
+      }
+      return result;
+    }
+    return str.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
 function normalizeTriggerTiming(timing: string): "BEFORE" | "AFTER" | "INSTEAD OF" {
   const t = timing.toUpperCase();
   if (t === "BEFORE" || t === "AFTER" || t === "INSTEAD OF") return t;
@@ -377,7 +410,7 @@ export async function extractSchema(connectionString: string): Promise<DbSchema>
             : idx.idx_scan;
       const dbIndex: DbIndex = {
         name: idx.indexname,
-        columns: idx.columns ?? [],
+        columns: parsePgArray(idx.columns),
         isUnique: Boolean(idx.indisunique),
         isPrimary: Boolean(idx.indisprimary),
         indexType: idx.index_type ?? "btree",

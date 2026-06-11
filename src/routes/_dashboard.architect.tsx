@@ -10,6 +10,7 @@ import { MigrationReview } from "@/components/architect/MigrationReview";
 import { detectConventions } from "@/lib/convention-detector";
 import { selectRelevantTables, compactTableSnapshot } from "@/lib/relevant-tables";
 import type { AIGenerationOutput } from "@/types/migration.types";
+import { useAiSettingsStore } from "@/stores/ai-settings.store";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AIS — SchemaPilot" }] }),
@@ -81,6 +82,7 @@ function ArchitectPage() {
     }, 1800);
 
     try {
+      const { provider: aiProvider, model: aiModel, apiKey: aiKey } = useAiSettingsStore.getState();
       const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3002/api";
       const res = await fetch(`${baseUrl}/architect/generate`, {
         method: "POST",
@@ -90,6 +92,9 @@ function ArchitectPage() {
           profile,
           relevantTables: relevant,
           totalTables: schema.tables.length,
+          aiProvider,
+          aiModel,
+          aiKey,
         }),
       });
       if (!res.ok || !res.body) {

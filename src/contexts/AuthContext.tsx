@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import authStore from '../store/authStore';
+import { useAiSettingsStore } from '@/stores/ai-settings.store';
 
 interface AuthContextValue {
   user: any | null;
@@ -89,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await authStore.logout();
     setProfile(null);
     setUser(null);
+    useAiSettingsStore.getState().clear();
   };
 
   const resetPassword = async (email: string) => {

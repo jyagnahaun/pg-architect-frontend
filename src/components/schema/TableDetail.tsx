@@ -59,14 +59,25 @@ export function TableDetail({ table }: Props) {
         <div className="mt-6">
           <div className="text-xs uppercase tracking-wide text-[#8b949e] mb-2">Indexes</div>
           <ul className="space-y-1 text-xs font-mono">
-            {table.indexes.map((idx) => (
-              <li key={idx.name} className="text-[#8b949e]">
-                <span className="text-[#e6edf3]">{idx.name}</span> ({idx.indexType}) ·{" "}
-                {idx.columns.join(", ")} · scans: {idx.scansCount}
-                {idx.isUnique ? " · unique" : ""}
-                {idx.isPrimary ? " · primary" : ""}
-              </li>
-            ))}
+            {table.indexes.map((idx) => {
+              const cols = Array.isArray(idx.columns)
+                ? idx.columns
+                : typeof (idx.columns as unknown) === "string"
+                  ? (idx.columns as unknown as string)
+                      .replace(/^\{|\}$/g, "")
+                      .split(",")
+                      .map((s) => s.trim().replace(/^"|"$/g, ""))
+                      .filter(Boolean)
+                  : [];
+              return (
+                <li key={idx.name} className="text-[#8b949e]">
+                  <span className="text-[#e6edf3]">{idx.name}</span> ({idx.indexType}) ·{" "}
+                  {cols.join(", ")} · scans: {idx.scansCount}
+                  {idx.isUnique ? " · unique" : ""}
+                  {idx.isPrimary ? " · primary" : ""}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

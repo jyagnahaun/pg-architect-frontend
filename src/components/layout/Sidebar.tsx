@@ -9,6 +9,7 @@ const NAV = [
   { to: "/schema", label: "Schema", icon: Table2 },
   { to: "/architect", label: "Architect AI", icon: Sparkles },
   { to: "/history", label: "History", icon: History },
+  { to: "/settings", label: "AI Configuration", icon: Settings },
 ] as const;
 
 export function Sidebar() {
