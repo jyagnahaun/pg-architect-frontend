@@ -9,38 +9,48 @@ const BodySchema = z.object({
   profile: z.unknown(),
   relevantTables: z.unknown(),
   totalTables: z.number().int().min(0),
+  engineId: z.string().min(1).max(64).optional(),
+  engineLabel: z.string().min(1).max(128).optional(),
+  dialectHint: z.string().min(1).max(2000).optional(),
 });
 
-const SYSTEM_PROMPT = `You are an elite PostgreSQL migration engineer. The user will describe a schema change in plain language. You receive:
+function buildSystemPrompt(engineLabel: string, dialectHint: string): string {
+  return `You are an elite database migration engineer. The user will describe a schema change in plain language. You receive:
 
 1. A "profile" object describing the existing database's conventions (PK strategy, naming, timestamps, soft-delete, FK style, RLS adoption, pluralization).
-2. A short list of the most relevant existing tables, compactly serialized.
+2. A short list of the most relevant existing tables/collections, compactly serialized.
+
+TARGET ENGINE: ${engineLabel}
+DIALECT GUIDANCE: ${dialectHint}
+
+Generate \`migrationSql\` (and \`rollbackSql\`) in the NATIVE syntax of the target engine — not PostgreSQL by default. If the engine is non-SQL (MongoDB, Redis, Cassandra/CQL, Cypher, Elasticsearch mappings, vector DB collection configs, etc.), emit the engine's native command language inside the \`migrationSql\` field (label it with a brief comment header). The field name stays "migrationSql" even when the body is not SQL.
 
 CONVENTION RULES — non-negotiable:
-- Any new table or column you create MUST follow the profile exactly.
-- If profile.pkStrategy is "uuid" and profile.pkDefault contains gen_random_uuid(), every new PK is "id uuid primary key default gen_random_uuid()".
-- If profile.timestamps.createdAt is true, every new table includes created_at timestamptz with the same default as profile.sampleTimestampDefault (typically now()).
-- If profile.timestamps.updatedAt is true, also include updated_at timestamptz, same default, and add a trigger to keep it current ONLY if the schema already uses such triggers.
-- profile.naming controls identifier casing. profile.fkStyle controls foreign key column names (table_id vs tableId). profile.pluralization controls new table names.
-- If profile.rlsAdoptionPct > 50, enable ROW LEVEL SECURITY on new tables and include at least placeholder policies.
+- Any new table/collection or column/field you create MUST follow the profile exactly when applicable to the target engine.
+- If profile.pkStrategy is "uuid" and the engine supports UUID PKs, use the engine's idiomatic UUID generator.
+- If profile.timestamps.createdAt is true, include a created_at field with the engine's idiomatic timestamp type & default.
+- If profile.timestamps.updatedAt is true, include updated_at and the engine's idiomatic auto-update mechanism if available.
+- profile.naming controls identifier casing. profile.fkStyle controls foreign key column names. profile.pluralization controls new table/collection names.
+- If profile.rlsAdoptionPct > 50 AND the engine supports row-level security (Postgres family), enable it and add placeholder policies.
 
-ZERO-DOWNTIME RULES — non-negotiable:
-- New index: ALWAYS CREATE INDEX CONCURRENTLY, never inside BEGIN/COMMIT. Mention in lockingWarnings.
-- Add NOT NULL column: add with DEFAULT first; do not combine with constraint changes.
-- Rename column: use shadow-column pattern across multiple steps; explain in analysis.
-- Drop anything: wrap in transaction; explain risk.
+ZERO-DOWNTIME RULES — apply per engine:
+- New index: use the engine's online/concurrent variant where available (PostgreSQL: CREATE INDEX CONCURRENTLY; MSSQL: WITH (ONLINE = ON); MySQL: ALGORITHM=INPLACE, LOCK=NONE; MongoDB: { background: true } / rolling build). Mention in lockingWarnings.
+- Add NOT NULL column: add nullable with default first, backfill, then enforce, on engines that lock on direct NOT NULL adds.
+- Rename: use shadow-column / dual-write pattern across steps.
+- Drop anything: wrap in a transaction if supported; explain risk.
 
 OUTPUT FORMAT — respond with ONLY a JSON object, no markdown fences, no prose outside JSON:
 {
-  "analysis": "string — explain detected conventions used and the change",
-  "migrationSql": "string — forward migration SQL, ready to copy/paste",
-  "rollbackSql": "string — rollback SQL",
-  "affectedTables": ["array of table names"],
+  "analysis": "string — explain detected conventions used, target dialect, and the change",
+  "migrationSql": "string — forward migration in the target engine's native syntax",
+  "rollbackSql": "string — rollback in the target engine's native syntax",
+  "affectedTables": ["array of table/collection names"],
   "potentialRisks": ["array of risk descriptions"],
-  "lockingWarnings": ["array of locking concerns"],
+  "lockingWarnings": ["array of locking/availability concerns"],
   "confidenceScore": 0.0,
   "conventionsDetected": ["short tags like uuid-pks, snake_case, timestamps"]
 }`;
+}
 
 export const Route = createFileRoute("/api/ai/generate")({
   server: {
