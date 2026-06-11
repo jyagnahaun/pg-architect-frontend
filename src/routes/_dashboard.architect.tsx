@@ -161,6 +161,7 @@ function ArchitectPage() {
         <div className="flex items-center justify-between mt-2">
           <div className="text-[11px] text-[#8b949e]">
             {schema ? `${schema.tables.length} tables in context` : "No schema synced"}
+            {active ? ` · target: ${getEngine(active.engine).label}` : ""}
           </div>
           <button
             type="button"
