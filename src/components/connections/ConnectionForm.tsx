@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useConnectionStore, type ConnectionEntry } from "@/stores/connection.store";
 import type { ApiResponse } from "@/types/api.types";
+import { DB_ENGINES, DB_ENGINE_CATEGORIES, getEngine, type DbEngineId } from "@/lib/db-engines";
 
 interface TestData {
   pgVersion: string;
@@ -11,6 +12,7 @@ interface TestData {
 
 const initial: Omit<ConnectionEntry, "id"> = {
   label: "Local PostgreSQL",
+  engine: "postgresql",
   host: "localhost",
   port: 5432,
   database: "pg_architect",
