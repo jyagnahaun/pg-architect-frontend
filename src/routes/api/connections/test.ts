@@ -1,7 +1,7 @@
 // src/routes/api/connections/test.ts
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { buildConnectionString, createPgClient } from "@/lib/pg-pool";
+import { buildConnectionString, createPgClient } from "@/lib/pg-pool.server";
 import type { ApiResponse } from "@/types/api.types";
 
 const BodySchema = z.object({
