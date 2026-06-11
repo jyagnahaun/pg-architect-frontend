@@ -93,6 +93,39 @@ export function ConnectionForm() {
           placeholder="Production DB"
         />
       </div>
+      <div>
+        <label className="block text-xs text-[#8b949e] mb-1">Database Engine</label>
+        <select
+          className={inputCls}
+          value={form.engine}
+          onChange={(e) => {
+            const id = e.target.value as DbEngineId;
+            const next = getEngine(id);
+            setForm((prev) => ({
+              ...prev,
+              engine: id,
+              port: next.defaultPort ?? prev.port,
+            }));
+          }}
+        >
+          {DB_ENGINE_CATEGORIES.map((cat) => (
+            <optgroup key={cat} label={cat}>
+              {DB_ENGINES.filter((e) => e.category === cat).map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.label}
+                  {e.liveDriver ? " — live test" : ""}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        {!engine.liveDriver && (
+          <p className="mt-1 text-[11px] text-[#8b949e]">
+            Live connection testing isn't wired for {engine.label} yet. The Architect AI will still
+            target this dialect when generating schema.
+          </p>
+        )}
+      </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
           <label className="block text-xs text-[#8b949e] mb-1">Host</label>
