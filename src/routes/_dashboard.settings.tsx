@@ -111,7 +111,7 @@ function SettingsPage() {
   // Adjust model if provider changes
   const handleProviderChange = (newProvider: AiProvider) => {
     setProvider(newProvider);
-    setModel(MODELS[newProvider][0]);
+    setModel(MODELS[newProvider][0].id);
   };
 
   const handleSave = () => {
