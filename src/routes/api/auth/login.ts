@@ -1,8 +1,7 @@
 // src/routes/api/auth/login.ts
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
-import { withClient } from "@/lib/pg-pool.server";
+
 
 const BodySchema = z.object({
   email: z.string().trim().email().max(255),
@@ -42,6 +41,11 @@ export const Route = createFileRoute("/api/auth/login")({
         }
         const { email, password } = parsed.data;
         try {
+          const [{ withClient }, bcryptMod] = await Promise.all([
+            import("@/lib/pg-pool.server"),
+            import("bcryptjs"),
+          ]);
+          const bcrypt = bcryptMod.default;
           const result = await withClient(cs, async (client) => {
             return client.query<{
               id: string;
