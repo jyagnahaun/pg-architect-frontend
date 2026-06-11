@@ -4,11 +4,14 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import { nanoid } from "nanoid";
 import type { DbSchema } from "@/types/database.types";
+import type { DbEngineId } from "@/lib/db-engines";
 
 export interface ConnectionEntry {
   id: string;
   label: string;
   dbType?: "postgresql" | "mysql" | "mssql" | "mongodb" | "redis" | "oracle" | "sqlite" | "elasticsearch" | "cassandra" | "snowflake" | "mariadb";
+  /** Fine-grained engine id used for AI dialect targeting (e.g. "timescaledb", "cockroachdb"). Falls back to dbType when absent. */
+  engine?: DbEngineId;
   host: string;
   port: number;
   database: string;

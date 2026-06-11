@@ -11,6 +11,7 @@ import { detectConventions } from "@/lib/convention-detector";
 import { selectRelevantTables, compactTableSnapshot } from "@/lib/relevant-tables";
 import type { AIGenerationOutput } from "@/types/migration.types";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
+import { getEngine } from "@/lib/db-engines";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AIS — SchemaPilot" }] }),
@@ -84,6 +85,7 @@ function ArchitectPage() {
 
     try {
       const { provider: aiProvider, model: aiModel, apiKey: aiKey } = useAiSettingsStore.getState();
+      const engine = getEngine(active.engine);
       const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3002/api";
       const res = await fetch(`${baseUrl}/architect/generate`, {
         method: "POST",
@@ -158,6 +160,7 @@ function ArchitectPage() {
         <div className="flex items-center justify-between mt-2">
           <div className="text-[11px] text-[#8b949e]">
             {schema ? `${schema.tables.length} tables in context` : "No schema synced"}
+            {active ? ` · target: ${getEngine(active.engine).label}` : ""}
           </div>
           <button
             type="button"
