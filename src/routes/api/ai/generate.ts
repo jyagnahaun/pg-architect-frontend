@@ -81,10 +81,17 @@ export const Route = createFileRoute("/api/ai/generate")({
           const gateway = createLovableAiGatewayProvider(apiKey);
           const model = gateway("google/gemini-3-flash-preview");
 
+          const engineLabel = parsed.data.engineLabel ?? "PostgreSQL";
+          const dialectHint =
+            parsed.data.dialectHint ??
+            "PostgreSQL — use gen_random_uuid(), jsonb, timestamptz, CREATE INDEX CONCURRENTLY, RLS policies.";
+          const systemPrompt = buildSystemPrompt(engineLabel, dialectHint);
+
           const userMessage = [
             `User request:`,
             parsed.data.prompt,
             ``,
+            `Target engine: ${engineLabel} (id: ${parsed.data.engineId ?? "postgresql"})`,
             `Total tables in database: ${parsed.data.totalTables}`,
             ``,
             `Schema profile (conventions to follow exactly):`,
@@ -96,7 +103,7 @@ export const Route = createFileRoute("/api/ai/generate")({
 
           const result = streamText({
             model,
-            system: SYSTEM_PROMPT,
+            system: systemPrompt,
             messages: [{ role: "user", content: userMessage }],
           });
 
