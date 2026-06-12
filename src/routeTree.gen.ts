@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardSettingsRouteImport } from './routes/_dashboard.settings'
 import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
+import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
@@ -56,6 +57,11 @@ const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
 const DashboardHistoryRoute = DashboardHistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardGithubRoute = DashboardGithubRouteImport.update({
+  id: '/github',
+  path: '/github',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/architect': typeof DashboardArchitectRoute
   '/connections': typeof DashboardConnectionsRoute
+  '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/settings': typeof DashboardSettingsRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/architect': typeof DashboardArchitectRoute
   '/connections': typeof DashboardConnectionsRoute
+  '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/settings': typeof DashboardSettingsRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_dashboard/architect': typeof DashboardArchitectRoute
   '/_dashboard/connections': typeof DashboardConnectionsRoute
+  '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/_dashboard/settings': typeof DashboardSettingsRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/architect'
     | '/connections'
+    | '/github'
     | '/history'
     | '/schema'
     | '/settings'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/architect'
     | '/connections'
+    | '/github'
     | '/history'
     | '/schema'
     | '/settings'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_dashboard/architect'
     | '/_dashboard/connections'
+    | '/_dashboard/github'
     | '/_dashboard/history'
     | '/_dashboard/schema'
     | '/_dashboard/settings'
@@ -309,6 +321,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof DashboardHistoryRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/github': {
+      id: '/_dashboard/github'
+      path: '/github'
+      fullPath: '/github'
+      preLoaderRoute: typeof DashboardGithubRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/connections': {
@@ -408,6 +427,7 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardArchitectRoute: typeof DashboardArchitectRoute
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
+  DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
   DashboardSchemaRoute: typeof DashboardSchemaRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
@@ -416,6 +436,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardArchitectRoute: DashboardArchitectRoute,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
+  DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
   DashboardSchemaRoute: DashboardSchemaRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
@@ -444,3 +465,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
