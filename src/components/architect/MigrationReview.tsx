@@ -35,14 +35,13 @@ export function MigrationReview({ output, dbType = "postgresql" }: Props) {
 
   const currentCode = tab === "migration" ? output.migrationSql : output.rollbackSql;
 
-  const getEditorLanguage = () => {
+  const getEditorLanguage = (): "sql" | "json" | "plaintext" => {
     switch (dbType) {
-      case "mongodb":
-        return "javascript";
       case "elasticsearch":
         return "json";
+      case "mongodb":
       case "redis":
-        return "shell";
+        return "plaintext";
       default:
         return "sql";
     }
