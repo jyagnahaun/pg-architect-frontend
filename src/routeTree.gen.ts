@@ -17,11 +17,17 @@ import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
+import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
+import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
+import { Route as ApiGithubApplyRouteImport } from './routes/api/github/apply'
+import { Route as ApiGithubAnalyzeRouteImport } from './routes/api/github/analyze'
 import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
+import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
+import { Route as ApiGithubOauthCallbackRouteImport } from './routes/api/github/oauth/callback'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -62,6 +68,26 @@ const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
   path: '/architect',
   getParentRoute: () => DashboardRoute,
 } as any)
+const ApiGithubScanRoute = ApiGithubScanRouteImport.update({
+  id: '/api/github/scan',
+  path: '/api/github/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubReposRoute = ApiGithubReposRouteImport.update({
+  id: '/api/github/repos',
+  path: '/api/github/repos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubApplyRoute = ApiGithubApplyRouteImport.update({
+  id: '/api/github/apply',
+  path: '/api/github/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubAnalyzeRoute = ApiGithubAnalyzeRouteImport.update({
+  id: '/api/github/analyze',
+  path: '/api/github/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConnectionsTestRoute = ApiConnectionsTestRouteImport.update({
   id: '/api/connections/test',
   path: '/api/connections/test',
@@ -87,6 +113,16 @@ const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
   path: '/api/ai/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGithubOauthStartRoute = ApiGithubOauthStartRouteImport.update({
+  id: '/api/github/oauth/start',
+  path: '/api/github/oauth/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubOauthCallbackRoute = ApiGithubOauthCallbackRouteImport.update({
+  id: '/api/github/oauth/callback',
+  path: '/api/github/oauth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -101,6 +137,12 @@ export interface FileRoutesByFullPath {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/github/analyze': typeof ApiGithubAnalyzeRoute
+  '/api/github/apply': typeof ApiGithubApplyRoute
+  '/api/github/repos': typeof ApiGithubReposRoute
+  '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
+  '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -115,6 +157,12 @@ export interface FileRoutesByTo {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/github/analyze': typeof ApiGithubAnalyzeRoute
+  '/api/github/apply': typeof ApiGithubApplyRoute
+  '/api/github/repos': typeof ApiGithubReposRoute
+  '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
+  '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -131,6 +179,12 @@ export interface FileRoutesById {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
+  '/api/github/analyze': typeof ApiGithubAnalyzeRoute
+  '/api/github/apply': typeof ApiGithubApplyRoute
+  '/api/github/repos': typeof ApiGithubReposRoute
+  '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
+  '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -147,6 +201,12 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
+    | '/api/github/analyze'
+    | '/api/github/apply'
+    | '/api/github/repos'
+    | '/api/github/scan'
+    | '/api/github/oauth/callback'
+    | '/api/github/oauth/start'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -161,6 +221,12 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
+    | '/api/github/analyze'
+    | '/api/github/apply'
+    | '/api/github/repos'
+    | '/api/github/scan'
+    | '/api/github/oauth/callback'
+    | '/api/github/oauth/start'
   id:
     | '__root__'
     | '/'
@@ -176,6 +242,12 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
+    | '/api/github/analyze'
+    | '/api/github/apply'
+    | '/api/github/repos'
+    | '/api/github/scan'
+    | '/api/github/oauth/callback'
+    | '/api/github/oauth/start'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -187,6 +259,12 @@ export interface RootRouteChildren {
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
   ApiConnectionsTestRoute: typeof ApiConnectionsTestRoute
+  ApiGithubAnalyzeRoute: typeof ApiGithubAnalyzeRoute
+  ApiGithubApplyRoute: typeof ApiGithubApplyRoute
+  ApiGithubReposRoute: typeof ApiGithubReposRoute
+  ApiGithubScanRoute: typeof ApiGithubScanRoute
+  ApiGithubOauthCallbackRoute: typeof ApiGithubOauthCallbackRoute
+  ApiGithubOauthStartRoute: typeof ApiGithubOauthStartRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -247,6 +325,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/api/github/scan': {
+      id: '/api/github/scan'
+      path: '/api/github/scan'
+      fullPath: '/api/github/scan'
+      preLoaderRoute: typeof ApiGithubScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/repos': {
+      id: '/api/github/repos'
+      path: '/api/github/repos'
+      fullPath: '/api/github/repos'
+      preLoaderRoute: typeof ApiGithubReposRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/apply': {
+      id: '/api/github/apply'
+      path: '/api/github/apply'
+      fullPath: '/api/github/apply'
+      preLoaderRoute: typeof ApiGithubApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/analyze': {
+      id: '/api/github/analyze'
+      path: '/api/github/analyze'
+      fullPath: '/api/github/analyze'
+      preLoaderRoute: typeof ApiGithubAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/connections/test': {
       id: '/api/connections/test'
       path: '/api/connections/test'
@@ -282,6 +388,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/github/oauth/start': {
+      id: '/api/github/oauth/start'
+      path: '/api/github/oauth/start'
+      fullPath: '/api/github/oauth/start'
+      preLoaderRoute: typeof ApiGithubOauthStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/oauth/callback': {
+      id: '/api/github/oauth/callback'
+      path: '/api/github/oauth/callback'
+      fullPath: '/api/github/oauth/callback'
+      preLoaderRoute: typeof ApiGithubOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -314,17 +434,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
   ApiConnectionsTestRoute: ApiConnectionsTestRoute,
+  ApiGithubAnalyzeRoute: ApiGithubAnalyzeRoute,
+  ApiGithubApplyRoute: ApiGithubApplyRoute,
+  ApiGithubReposRoute: ApiGithubReposRoute,
+  ApiGithubScanRoute: ApiGithubScanRoute,
+  ApiGithubOauthCallbackRoute: ApiGithubOauthCallbackRoute,
+  ApiGithubOauthStartRoute: ApiGithubOauthStartRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
