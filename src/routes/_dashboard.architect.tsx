@@ -162,14 +162,29 @@ function ArchitectPage() {
             {schema ? `${schema.tables.length} tables in context` : "No schema synced"}
             {active ? ` · target: ${getEngine(active.engine).label}` : ""}
           </div>
-          <button
-            type="button"
-            onClick={generate}
-            disabled={streaming || !prompt.trim()}
-            className="btn-primary rounded-md px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-60"
-          >
-            <Send className="h-3 w-3" /> Generate
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const { useChatThreadStore } = await import("@/stores/chat-thread.store");
+                useChatThreadStore.getState().setContextSource("schema");
+                if (prompt.trim()) useChatThreadStore.getState().setPendingPrompt(prompt);
+                window.location.assign("/chat");
+              }}
+              disabled={streaming}
+              className="rounded-md border border-white/10 px-3 py-2 text-sm flex items-center gap-2 hover:bg-white/5 disabled:opacity-60"
+            >
+              Ask AI in Chat
+            </button>
+            <button
+              type="button"
+              onClick={generate}
+              disabled={streaming || !prompt.trim()}
+              className="btn-primary rounded-md px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-60"
+            >
+              <Send className="h-3 w-3" /> Generate
+            </button>
+          </div>
         </div>
       </div>
 

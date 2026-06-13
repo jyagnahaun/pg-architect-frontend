@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Github, RefreshCw, Search, Sparkles, Play, LogOut, FileCode } from "lucide-react";
+import { GitBranch, RefreshCw, Search, Sparkles, Play, LogOut, FileCode, MessageSquare } from "lucide-react";
 import { useGithubStore, type GithubRepo } from "@/stores/github.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import { getEngine } from "@/lib/db-engines";
@@ -140,6 +140,18 @@ function GithubPage() {
         return;
       }
       setScan(json.data);
+      // Push the scan into the shared chat thread so the Chat tab can reference it.
+      const { useChatThreadStore } = await import("@/stores/chat-thread.store");
+      useChatThreadStore.getState().setRepoScan({
+        fullName: repo.full_name,
+        branch: json.data.branch,
+        files: json.data.files.map((f) => ({
+          path: f.path,
+          content: f.content,
+          kind: f.kind,
+          truncated: f.truncated,
+        })),
+      });
       toast.success(`Scanned ${json.data.files.length} files`);
     } catch (err) {
       toast.error("Network error", { description: err instanceof Error ? err.message : String(err) });
@@ -234,7 +246,7 @@ function GithubPage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <Github className="h-5 w-5" /> GitHub Import
+            <GitBranch className="h-5 w-5" /> GitHub Import
           </h1>
           <p className="text-sm text-[#8b949e] mt-1">
             Connect a GitHub repository. We scan SQL migrations and key files, then the AI proposes
@@ -264,7 +276,7 @@ function GithubPage() {
 
       {!token ? (
         <div className="glass-card p-8 text-center space-y-4">
-          <Github className="h-10 w-10 mx-auto text-[#8b949e]" />
+          <GitBranch className="h-10 w-10 mx-auto text-[#8b949e]" />
           <div>
             <div className="text-sm font-medium">Connect your GitHub account</div>
             <div className="text-xs text-[#8b949e] mt-1">
@@ -275,7 +287,7 @@ function GithubPage() {
             href="/api/github/oauth/start"
             className="btn-primary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm"
           >
-            <Github className="h-4 w-4" /> Connect GitHub
+            <GitBranch className="h-4 w-4" /> Connect GitHub
           </a>
         </div>
       ) : (
@@ -340,15 +352,31 @@ function GithubPage() {
                       branch {scan.branch} · {scan.fileCount} files in tree · {scan.files.length} collected
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void analyze()}
-                    disabled={analyzing}
-                    className="btn-primary rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-60"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {analyzing ? "Analyzing…" : "Propose schema"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const { useChatThreadStore } = await import("@/stores/chat-thread.store");
+                        useChatThreadStore.getState().setContextSource(active ? "both" : "repo");
+                        useChatThreadStore.getState().setPendingPrompt(
+                          `I just scanned ${selectedRepo.full_name}@${scan.branch}. Summarise the schema you can infer from these files and suggest what to do next.`,
+                        );
+                        window.location.assign("/chat");
+                      }}
+                      className="rounded-md border border-white/10 px-3 py-1.5 text-xs flex items-center gap-1.5 hover:bg-white/5"
+                    >
+                      <MessageSquare className="h-3 w-3" /> Ask AI in Chat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void analyze()}
+                      disabled={analyzing}
+                      className="btn-primary rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {analyzing ? "Analyzing…" : "Propose schema"}
+                    </button>
+                  </div>
                 </div>
 
                 <textarea
