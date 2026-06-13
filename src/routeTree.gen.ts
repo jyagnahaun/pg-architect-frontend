@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardSettingsRouteImport } from './routes/_dashboard.settings'
 import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
@@ -42,6 +43,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/settings': typeof DashboardSettingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/history': typeof DashboardHistoryRoute
   '/schema': typeof DashboardSchemaRoute
   '/settings': typeof DashboardSettingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/_dashboard/settings': typeof DashboardSettingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/schema'
     | '/settings'
+    | '/api/chat'
     | '/api/ai/generate'
     | '/api/auth/login'
     | '/api/auth/register'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/schema'
     | '/settings'
+    | '/api/chat'
     | '/api/ai/generate'
     | '/api/auth/login'
     | '/api/auth/register'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/_dashboard/history'
     | '/_dashboard/schema'
     | '/_dashboard/settings'
+    | '/api/chat'
     | '/api/ai/generate'
     | '/api/auth/login'
     | '/api/auth/register'
@@ -266,6 +278,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   LoginRoute: typeof LoginRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiAiGenerateRoute: typeof ApiAiGenerateRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
@@ -300,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/settings': {
@@ -450,6 +470,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiAiGenerateRoute: ApiAiGenerateRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
@@ -465,3 +486,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
