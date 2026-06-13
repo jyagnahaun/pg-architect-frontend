@@ -80,6 +80,7 @@ export function Sidebar() {
   <button
     onClick={() => setProfileOpen((v) => !v)}
     className="flex items-center gap-2 text-xs text-[#8b949e] hover:text-[#e6edf3] transition cursor-pointer"
+    suppressHydrationWarning
   >
     <Settings className="h-3 w-3" />
     Manage Profile
@@ -110,6 +111,7 @@ export function Sidebar() {
         <button
           type="button"
           className="w-full text-left px-4 py-2.5 text-sm text-[#e6edf3] hover:bg-white/5 transition cursor-pointer"
+          suppressHydrationWarning
         >
           My Profile
         </button>
@@ -117,6 +119,7 @@ export function Sidebar() {
         <button
           type="button"
           className="w-full text-left px-4 py-2.5 text-sm text-[#e6edf3] hover:bg-white/5 transition cursor-pointer"
+          suppressHydrationWarning
         >
           Account Settings
         </button>
@@ -124,6 +127,7 @@ export function Sidebar() {
         <button
           type="button"
           className="w-full text-left px-4 py-2.5 text-sm text-[#e6edf3] hover:bg-white/5 transition cursor-pointer"
+          suppressHydrationWarning
         >
           Change Password
         </button>
@@ -131,6 +135,7 @@ export function Sidebar() {
         <button
           type="button"
           className="w-full text-left px-4 py-2.5 text-sm text-[#e6edf3] hover:bg-white/5 transition cursor-pointer"
+          suppressHydrationWarning
         >
           Preferences
         </button>
@@ -141,6 +146,7 @@ export function Sidebar() {
           type="button"
           onClick={handleLogout}
           className="w-full text-left px-4 py-2.5 text-sm text-[#ef4444] hover:bg-[#ef4444]/10 transition cursor-pointer"
+          suppressHydrationWarning
         >
           Logout
         </button>

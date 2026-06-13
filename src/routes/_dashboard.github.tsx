@@ -8,6 +8,7 @@ import { useConnectionStore } from "@/stores/connection.store";
 import { getEngine } from "@/lib/db-engines";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import type { AIGenerationOutput } from "@/types/migration.types";
+import { useAiSettingsStore } from "@/stores/ai-settings.store";
 
 export const Route = createFileRoute("/_dashboard/github")({
   head: () => ({ meta: [{ title: "GitHub Import — SchemaPilot" }] }),
@@ -167,9 +168,15 @@ function GithubPage() {
     setStreamText("");
     try {
       const engine = active ? getEngine(active.engine) : null;
+      const settings = useAiSettingsStore.getState();
       const res = await fetch("/api/github/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-ai-provider": settings.provider,
+          "x-ai-model": settings.model,
+          "x-ai-api-key": settings.apiKey,
+        },
         body: JSON.stringify({
           repoFullName: selectedRepo.full_name,
           branch: scan.branch,

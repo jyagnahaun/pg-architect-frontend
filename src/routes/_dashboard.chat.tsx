@@ -34,6 +34,7 @@ import {
 import { useConnectionStore } from "@/stores/connection.store";
 import { useChatThreadStore, type ContextSource } from "@/stores/chat-thread.store";
 import { getEngine } from "@/lib/db-engines";
+import { useAiSettingsStore } from "@/stores/ai-settings.store";
 
 export const Route = createFileRoute("/_dashboard/chat")({
   head: () => ({ meta: [{ title: "Chat — SchemaPilot" }] }),
@@ -70,25 +71,33 @@ function ChatPage() {
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        prepareSendMessagesRequest: ({ messages }) => ({
-          body: {
-            messages,
-            connection:
-              active && (active.dbType ?? "postgresql") === "postgresql"
-                ? {
-                    host: active.host,
-                    port: active.port,
-                    database: active.database,
-                    username: active.username,
-                    password: active.password,
-                    sslMode: active.sslMode,
-                    engineLabel: getEngine(active.engine).label,
-                  }
-                : null,
-            schema: includeSchema ? schema : null,
-            repo: includeRepo ? repoScan : null,
-          },
-        }),
+        prepareSendMessagesRequest: ({ messages }) => {
+          const settings = useAiSettingsStore.getState();
+          return {
+            body: {
+              messages,
+              connection:
+                active && (active.dbType ?? "postgresql") === "postgresql"
+                  ? {
+                      host: active.host,
+                      port: active.port,
+                      database: active.database,
+                      username: active.username,
+                      password: active.password,
+                      sslMode: active.sslMode,
+                      engineLabel: getEngine(active.engine).label,
+                    }
+                  : null,
+              schema: includeSchema ? schema : null,
+              repo: includeRepo ? repoScan : null,
+            },
+            headers: {
+              "x-ai-provider": settings.provider,
+              "x-ai-model": settings.model,
+              "x-ai-api-key": settings.apiKey,
+            },
+          };
+        },
       }),
     [active, schema, includeSchema, includeRepo, repoScan],
   );

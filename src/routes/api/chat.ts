@@ -3,7 +3,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { getAiModel } from "@/lib/ai-provider.server";
 
 interface ConnectionPayload {
   host: string;
@@ -79,8 +79,13 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Invalid body", { status: 400 });
         }
 
-        const apiKey = process.env.LOVABLE_API_KEY;
-        if (!apiKey) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
+        let model;
+        try {
+          model = getAiModel(request);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          return new Response(msg, { status: 400 });
+        }
 
         const conn = body.connection;
         const isPg = !!conn; // assume postgres for live queries; non-pg engines won't pass connection
@@ -162,9 +167,8 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
-        const gateway = createLovableAiGatewayProvider(apiKey);
         const result = streamText({
-          model: gateway("google/gemini-3-flash-preview"),
+          model,
           system: buildSystem(body),
           messages: await convertToModelMessages(body.messages),
           tools,

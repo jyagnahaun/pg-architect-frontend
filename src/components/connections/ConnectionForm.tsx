@@ -196,7 +196,7 @@ export function ConnectionForm() {
         return (
           <div>
             <label className={labelCls}>File Path</label>
-            <input
+            <input suppressHydrationWarning
               className={inputCls}
               value={form.database}
               onChange={(e) => update("database", e.target.value)}
@@ -210,7 +210,7 @@ export function ConnectionForm() {
           <div className="space-y-4">
             <div>
               <label className={labelCls}>Account Identifier</label>
-              <input
+              <input suppressHydrationWarning
                 className={inputCls}
                 value={form.snowflakeAccount}
                 onChange={(e) => update("snowflakeAccount", e.target.value)}
@@ -220,7 +220,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -228,7 +228,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -239,7 +239,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Database</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.database}
                   onChange={(e) => update("database", e.target.value)}
@@ -247,7 +247,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Schema</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.snowflakeSchema}
                   onChange={(e) => update("snowflakeSchema", e.target.value)}
@@ -257,7 +257,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Warehouse</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.snowflakeWarehouse}
                   onChange={(e) => update("snowflakeWarehouse", e.target.value)}
@@ -265,7 +265,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Role (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.snowflakeRole}
                   onChange={(e) => update("snowflakeRole", e.target.value)}
@@ -281,7 +281,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -290,7 +290,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -301,7 +301,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Password (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -310,7 +310,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Database Number (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.redisDbNumber ?? 0}
@@ -319,7 +319,7 @@ export function ConnectionForm() {
               </div>
             </div>
             <div className="flex items-center gap-2 py-1">
-              <input
+              <input suppressHydrationWarning
                 type="checkbox"
                 id="redisTls"
                 checked={form.redisTls ?? false}
@@ -337,7 +337,7 @@ export function ConnectionForm() {
         return (
           <div className="space-y-4">
             <div className="flex gap-4 border-b border-white/8 pb-2">
-              <button
+              <button suppressHydrationWarning
                 type="button"
                 className={`text-xs font-semibold pb-1 border-b-2 transition ${
                   !form.mongoUseUri ? "border-[#3b82f6] text-[#e6edf3]" : "border-transparent text-[#8b949e] hover:text-[#e6edf3]"
@@ -346,7 +346,7 @@ export function ConnectionForm() {
               >
                 Detailed Settings
               </button>
-              <button
+              <button suppressHydrationWarning
                 type="button"
                 className={`text-xs font-semibold pb-1 border-b-2 transition ${
                   form.mongoUseUri ? "border-[#3b82f6] text-[#e6edf3]" : "border-transparent text-[#8b949e] hover:text-[#e6edf3]"
@@ -360,7 +360,7 @@ export function ConnectionForm() {
             {form.mongoUseUri ? (
               <div>
                 <label className={labelCls}>Connection URI</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.mongoUri}
                   onChange={(e) => update("mongoUri", e.target.value)}
@@ -372,7 +372,7 @@ export function ConnectionForm() {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
                     <label className={labelCls}>Host</label>
-                    <input
+                    <input suppressHydrationWarning
                       className={inputCls}
                       value={form.host}
                       onChange={(e) => update("host", e.target.value)}
@@ -380,7 +380,7 @@ export function ConnectionForm() {
                   </div>
                   <div>
                     <label className={labelCls}>Port</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="number"
                       className={inputCls}
                       value={form.port}
@@ -390,7 +390,7 @@ export function ConnectionForm() {
                 </div>
                 <div>
                   <label className={labelCls}>Database</label>
-                  <input
+                  <input suppressHydrationWarning
                     className={inputCls}
                     value={form.database}
                     onChange={(e) => update("database", e.target.value)}
@@ -399,7 +399,7 @@ export function ConnectionForm() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Username</label>
-                    <input
+                    <input suppressHydrationWarning
                       className={inputCls}
                       value={form.username}
                       onChange={(e) => update("username", e.target.value)}
@@ -407,7 +407,7 @@ export function ConnectionForm() {
                   </div>
                   <div>
                     <label className={labelCls}>Password</label>
-                    <input
+                    <input suppressHydrationWarning
                       type="password"
                       className={inputCls}
                       value={form.password}
@@ -418,7 +418,7 @@ export function ConnectionForm() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Auth Source (optional)</label>
-                    <input
+                    <input suppressHydrationWarning
                       className={inputCls}
                       value={form.authSource}
                       onChange={(e) => update("authSource", e.target.value)}
@@ -427,7 +427,7 @@ export function ConnectionForm() {
                   </div>
                   <div>
                     <label className={labelCls}>Replica Set (optional)</label>
-                    <input
+                    <input suppressHydrationWarning
                       className={inputCls}
                       value={form.replicaSet}
                       onChange={(e) => update("replicaSet", e.target.value)}
@@ -445,7 +445,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -453,7 +453,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -464,7 +464,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className={labelCls}>Identifier Type</label>
-                <select
+                <select suppressHydrationWarning
                   className={inputCls}
                   value={form.oracleSidOrService ?? "service"}
                   onChange={(e) => update("oracleSidOrService", e.target.value as any)}
@@ -475,7 +475,7 @@ export function ConnectionForm() {
               </div>
               <div className="col-span-2">
                 <label className={labelCls}>Service Name / SID</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.oracleSidOrServiceName}
                   onChange={(e) => update("oracleSidOrServiceName", e.target.value)}
@@ -486,7 +486,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -494,7 +494,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -511,7 +511,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -519,7 +519,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -530,7 +530,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -538,7 +538,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -549,7 +549,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>API Key (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.apiKey}
@@ -558,7 +558,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Index / Pattern (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.elasticIndex}
                   onChange={(e) => update("elasticIndex", e.target.value)}
@@ -575,7 +575,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -583,7 +583,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -594,7 +594,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Keyspace</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.database}
                   onChange={(e) => update("database", e.target.value)}
@@ -603,7 +603,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Datacenter</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.cassandraDatacenter}
                   onChange={(e) => update("cassandraDatacenter", e.target.value)}
@@ -614,7 +614,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -622,7 +622,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -639,7 +639,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -647,7 +647,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -658,7 +658,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Database</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.database}
                   onChange={(e) => update("database", e.target.value)}
@@ -666,7 +666,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Instance Name (optional)</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.instanceName}
                   onChange={(e) => update("instanceName", e.target.value)}
@@ -677,7 +677,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -685,7 +685,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -694,7 +694,7 @@ export function ConnectionForm() {
               </div>
             </div>
             <div className="flex items-center gap-2 py-1">
-              <input
+              <input suppressHydrationWarning
                 type="checkbox"
                 id="mssqlEncrypt"
                 checked={form.encrypt ?? false}
@@ -717,7 +717,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className={labelCls}>Host</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.host}
                   onChange={(e) => update("host", e.target.value)}
@@ -726,7 +726,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Port</label>
-                <input
+                <input suppressHydrationWarning
                   type="number"
                   className={inputCls}
                   value={form.port}
@@ -736,7 +736,7 @@ export function ConnectionForm() {
             </div>
             <div>
               <label className={labelCls}>Database</label>
-              <input
+              <input suppressHydrationWarning
                 className={inputCls}
                 value={form.database}
                 onChange={(e) => update("database", e.target.value)}
@@ -745,7 +745,7 @@ export function ConnectionForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Username</label>
-                <input
+                <input suppressHydrationWarning
                   className={inputCls}
                   value={form.username}
                   onChange={(e) => update("username", e.target.value)}
@@ -753,7 +753,7 @@ export function ConnectionForm() {
               </div>
               <div>
                 <label className={labelCls}>Password</label>
-                <input
+                <input suppressHydrationWarning
                   type="password"
                   className={inputCls}
                   value={form.password}
@@ -763,7 +763,7 @@ export function ConnectionForm() {
             </div>
             <div>
               <label className={labelCls}>SSL Mode</label>
-              <select
+              <select suppressHydrationWarning
                 className={inputCls}
                 value={form.sslMode}
                 onChange={(e) =>
@@ -784,7 +784,7 @@ export function ConnectionForm() {
     <div className="space-y-4">
       <div>
         <label className="block text-xs text-[#8b949e] mb-1 font-semibold">Database Type</label>
-        <select
+        <select suppressHydrationWarning
           className={inputCls}
           value={form.dbType}
           onChange={(e) => handleDbTypeChange(e.target.value as any)}
@@ -798,7 +798,7 @@ export function ConnectionForm() {
       </div>
       <div>
         <label className={labelCls}>Label</label>
-        <input
+        <input suppressHydrationWarning
           className={inputCls}
           value={form.label}
           onChange={(e) => update("label", e.target.value)}
@@ -808,7 +808,7 @@ export function ConnectionForm() {
       
       {renderFormFields()}
 
-      <button
+      <button suppressHydrationWarning
         type="button"
         onClick={handleTestAndSave}
         disabled={testing}

@@ -20,7 +20,26 @@ const KEY_FILE_PATTERNS = [
 
 const SQL_DIRS = [/^migrations?\//i, /^db\//i, /^prisma\/migrations\//i, /^supabase\/migrations\//i, /^sql\//i];
 
-const MAX_FILES = 40;
+const IGNORED_PATHS = [
+  /node_modules\//i,
+  /\.git\//i,
+  /\.tanstack\//i,
+  /\.lovable\//i,
+  /dist\//i,
+  /build\//i,
+  /out\//i,
+  /\.next\//i,
+];
+
+const IGNORED_FILES = [
+  /^(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|bunfig\.toml|tsconfig\.json|eslint\.config\.js|prettier\.config\.js|components\.json|components-config\.json)$/i,
+];
+
+const IGNORED_EXTENSIONS = [
+  /\.(png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|mp[34]|pdf|zip|tar|gz|rar|exe|dll|so|dylib|bin)$/i,
+];
+
+const MAX_FILES = 150;
 const MAX_BYTES_PER_FILE = 60_000;
 
 interface CollectedFile {
@@ -81,38 +100,59 @@ export const Route = createFileRoute("/api/github/scan")({
           };
 
           const candidates = treeJson.tree.filter((n) => n.type === "blob");
-          const sqlPaths = candidates
-            .filter(
-              (n) =>
-                n.path.toLowerCase().endsWith(".sql") &&
-                (SQL_DIRS.some((rx) => rx.test(n.path)) || /^schema\.sql$/i.test(n.path)),
-            )
-            .slice(0, MAX_FILES - 6);
-          const keyPaths = candidates.filter((n) => KEY_FILE_PATTERNS.some((rx) => rx.test(n.path)));
+
+          // Filter out ignored paths, files, and extensions
+          const filteredCandidates = candidates.filter((n) => {
+            const isIgnoredPath = IGNORED_PATHS.some((rx) => rx.test(n.path));
+            const fileName = n.path.split("/").pop() || "";
+            const isIgnoredFile = IGNORED_FILES.some((rx) => rx.test(fileName));
+            const isIgnoredExt = IGNORED_EXTENSIONS.some((rx) => rx.test(fileName));
+            return !isIgnoredPath && !isIgnoredFile && !isIgnoredExt;
+          });
+
+          // 1. Key files matching KEY_FILE_PATTERNS
+          const keyPaths = filteredCandidates.filter((n) =>
+            KEY_FILE_PATTERNS.some((rx) => rx.test(n.path))
+          );
+
+          // 2. SQL files
+          const sqlPaths = filteredCandidates.filter((n) =>
+            n.path.toLowerCase().endsWith(".sql") &&
+            !keyPaths.some((k) => k.path === n.path)
+          );
+
+          // 3. Other source files (JS/TS/TSX/JSX, etc.)
+          const otherPaths = filteredCandidates.filter((n) =>
+            !keyPaths.some((k) => k.path === n.path) &&
+            !sqlPaths.some((s) => s.path === n.path)
+          );
 
           const toFetch = [
             ...keyPaths.map((p) => ({ path: p.path, kind: "key" as const })),
             ...sqlPaths.map((p) => ({ path: p.path, kind: "sql" as const })),
+            ...otherPaths.map((p) => ({ path: p.path, kind: "key" as const })),
           ].slice(0, MAX_FILES);
 
-          const files: CollectedFile[] = [];
-          for (const item of toFetch) {
+          const fetchPromises = toFetch.map(async (item) => {
             try {
               const rawUrl = `https://raw.githubusercontent.com/${fullName}/${ref}/${item.path}`;
               const fileRes = await fetch(rawUrl, { headers: { Authorization: `Bearer ${token}` } });
-              if (!fileRes.ok) continue;
+              if (!fileRes.ok) return null;
               const text = await fileRes.text();
               const truncated = text.length > MAX_BYTES_PER_FILE;
-              files.push({
+              return {
                 path: item.path,
                 content: truncated ? text.slice(0, MAX_BYTES_PER_FILE) : text,
                 truncated,
                 kind: item.kind,
-              });
+              };
             } catch {
-              // skip
+              return null;
             }
-          }
+          });
+
+          const fetchedResults = await Promise.all(fetchPromises);
+          const files = fetchedResults.filter((f): f is CollectedFile => f !== null);
 
           // Lightweight top-level tree summary
           const topLevel = Array.from(

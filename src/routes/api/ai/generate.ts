@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { streamText } from "ai";
-import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { getAiModel } from "@/lib/ai-provider.server";
 
 const BodySchema = z.object({
   prompt: z.string().min(1).max(8000),
@@ -70,16 +70,16 @@ export const Route = createFileRoute("/api/ai/generate")({
             );
           }
 
-          const apiKey = process.env.LOVABLE_API_KEY;
-          if (!apiKey) {
+          let model;
+          try {
+            model = getAiModel(request);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
             return new Response(
-              JSON.stringify({ success: false, error: "AI gateway not configured" }),
-              { status: 500, headers: { "Content-Type": "application/json" } },
+              JSON.stringify({ success: false, error: msg }),
+              { status: 400, headers: { "Content-Type": "application/json" } }
             );
           }
-
-          const gateway = createLovableAiGatewayProvider(apiKey);
-          const model = gateway("google/gemini-3-flash-preview");
 
           const engineLabel = parsed.data.engineLabel ?? "PostgreSQL";
           const dialectHint =
