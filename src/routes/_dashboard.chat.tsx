@@ -118,9 +118,12 @@ function ChatPage() {
     textareaRef.current?.focus();
   }, [status]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (
+    message: { text?: string },
+    e: React.FormEvent<HTMLFormElement>,
+  ) => {
     e.preventDefault();
-    const text = input.trim();
+    const text = (message.text ?? input).trim();
     if (!text || status === "submitted" || status === "streaming") return;
     void sendMessage({ text });
     setInput("");
