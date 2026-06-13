@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { GitBranch, RefreshCw, Search, Sparkles, Play, LogOut, FileCode } from "lucide-react";
+import { GitBranch, RefreshCw, Search, Sparkles, Play, LogOut, FileCode, MessageSquare } from "lucide-react";
 import { useGithubStore, type GithubRepo } from "@/stores/github.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import { getEngine } from "@/lib/db-engines";
@@ -352,15 +352,34 @@ function GithubPage() {
                       branch {scan.branch} · {scan.fileCount} files in tree · {scan.files.length} collected
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void analyze()}
-                    disabled={analyzing}
-                    className="btn-primary rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-60"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {analyzing ? "Analyzing…" : "Propose schema"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const { useChatThreadStore } = await import("@/stores/chat-thread.store");
+                        useChatThreadStore.getState().setContextSource(active ? "both" : "repo");
+                        useChatThreadStore.getState().setPendingPrompt(
+                          `I just scanned ${selectedRepo.full_name}@${scan.branch}. Summarise the schema you can infer from these files and suggest what to do next.`,
+                        );
+                        const { useRouter } = await import("@tanstack/react-router");
+                        // navigate via window since this is inside an async closure
+                        window.location.assign("/chat");
+                        void useRouter;
+                      }}
+                      className="rounded-md border border-white/10 px-3 py-1.5 text-xs flex items-center gap-1.5 hover:bg-white/5"
+                    >
+                      <MessageSquare className="h-3 w-3" /> Ask AI in Chat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void analyze()}
+                      disabled={analyzing}
+                      className="btn-primary rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {analyzing ? "Analyzing…" : "Propose schema"}
+                    </button>
+                  </div>
                 </div>
 
                 <textarea
