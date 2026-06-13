@@ -361,10 +361,7 @@ function GithubPage() {
                         useChatThreadStore.getState().setPendingPrompt(
                           `I just scanned ${selectedRepo.full_name}@${scan.branch}. Summarise the schema you can infer from these files and suggest what to do next.`,
                         );
-                        const { useRouter } = await import("@tanstack/react-router");
-                        // navigate via window since this is inside an async closure
                         window.location.assign("/chat");
-                        void useRouter;
                       }}
                       className="rounded-md border border-white/10 px-3 py-1.5 text-xs flex items-center gap-1.5 hover:bg-white/5"
                     >
