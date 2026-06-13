@@ -140,6 +140,18 @@ function GithubPage() {
         return;
       }
       setScan(json.data);
+      // Push the scan into the shared chat thread so the Chat tab can reference it.
+      const { useChatThreadStore } = await import("@/stores/chat-thread.store");
+      useChatThreadStore.getState().setRepoScan({
+        fullName: repo.full_name,
+        branch: json.data.branch,
+        files: json.data.files.map((f) => ({
+          path: f.path,
+          content: f.content,
+          kind: f.kind,
+          truncated: f.truncated,
+        })),
+      });
       toast.success(`Scanned ${json.data.files.length} files`);
     } catch (err) {
       toast.error("Network error", { description: err instanceof Error ? err.message : String(err) });
