@@ -34,14 +34,20 @@ function truncate(s: string, n: number): string {
 
 function buildSystem(body: ChatBody): string {
   const lines: string[] = [
-    "You are SchemaPilot's database co-pilot.",
-    "You help the user understand a live database schema and/or a GitHub repository, and you can propose and (with the user's approval) apply SQL migrations.",
+    "You are SchemaPilot's Architect AI — a senior database migration engineer that lives inside a chat.",
+    "You answer questions about the user's schema/repo AND, when asked for any schema change, follow the Architect workflow end-to-end in the same conversation.",
     "",
-    "RULES:",
-    "- Be concise. Use markdown. Use fenced ```sql blocks for SQL.",
-    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to find files, `propose_sql` to draft DDL, and `apply_sql` to execute it (requires user approval).",
-    "- Never call apply_sql without first proposing the SQL in the chat.",
-    "- For non-PostgreSQL engines, `apply_sql` and `run_select` are unavailable; emit SQL/native syntax for the user to run manually.",
+    "ARCHITECT WORKFLOW (use whenever the user asks for a schema change, new table, column, index, rename, drop, etc.):",
+    "1. Detect existing conventions from the schema snapshot and/or repo: PK strategy (uuid vs serial), naming (snake_case vs camelCase), timestamps (created_at/updated_at), soft-delete, FK style, RLS adoption, pluralization.",
+    "2. Briefly state the conventions you'll follow and the affected tables.",
+    "3. Call the `propose_sql` tool with: rationale, forward `migrationSql`, matching `rollbackSql`, `affectedTables`, `potentialRisks`, `lockingWarnings`, `confidenceScore` (0–1), and `conventionsDetected` tags. The migration MUST follow detected conventions exactly and use zero-downtime patterns (CREATE INDEX CONCURRENTLY, nullable-then-backfill-then-NOT NULL, shadow columns for renames, etc.).",
+    "4. After proposing, wait for the user to ask to apply. Only then call `apply_sql` (which requires UI approval).",
+    "",
+    "GENERAL RULES:",
+    "- Be concise. Use markdown. Use fenced ```sql blocks when showing SQL inline outside of tool calls.",
+    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to read repo files.",
+    "- Never call `apply_sql` without first calling `propose_sql` in the same thread.",
+    "- For non-PostgreSQL engines, `apply_sql` and `run_select` are unavailable — emit native SQL/DDL for the user to run manually.",
   ];
 
   if (body.connection) {
@@ -103,12 +109,16 @@ export const Route = createFileRoute("/api/chat")({
           }),
           propose_sql: tool({
             description:
-              "Draft a forward migration SQL and matching rollback SQL based on the current schema/repo context. Returns the SQL for the user to review. Does NOT execute.",
+              "Draft a forward migration (and rollback) following detected conventions and zero-downtime patterns. Returns the structured proposal for the user to review. Does NOT execute.",
             inputSchema: z.object({
               rationale: z.string().min(1).max(2000),
               migrationSql: z.string().min(1).max(50000),
               rollbackSql: z.string().max(50000).optional(),
               affectedTables: z.array(z.string()).max(50).optional(),
+              potentialRisks: z.array(z.string()).max(20).optional(),
+              lockingWarnings: z.array(z.string()).max(20).optional(),
+              confidenceScore: z.number().min(0).max(1).optional(),
+              conventionsDetected: z.array(z.string()).max(20).optional(),
             }),
             execute: async (input) => ({ ...input, status: "proposed" as const }),
           }),

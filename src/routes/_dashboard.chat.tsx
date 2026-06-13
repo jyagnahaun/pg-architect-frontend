@@ -151,11 +151,12 @@ function ChatPage() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" /> Chat
+              <MessageSquare className="h-5 w-5" /> Architect AI
             </h1>
             <p className="text-sm text-[#8b949e] mt-1">
-              Ask questions, propose migrations, run read-only SELECTs, and apply changes — with the
-              active DB schema and/or scanned GitHub repo in context.
+              Chat with your schema and/or repo. Ask questions, request schema changes — the AI
+              detects conventions, drafts zero-downtime migrations with rollback, and applies them
+              on your approval.
             </p>
           </div>
           <button
