@@ -13,6 +13,10 @@ import {
 import { z } from "zod";
 import { getAiModel } from "@/lib/ai-provider.server";
 import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
+import {
+  formatCustomConventionsForPrompt,
+  type CustomConventions,
+} from "@/stores/custom-conventions.store";
 
 interface ConnectionPayload {
   host: string;
@@ -35,6 +39,7 @@ interface ChatBody {
   connection: ConnectionPayload | null;
   schema: unknown;
   repo: { fullName: string; branch: string; files: RepoFile[] } | null;
+  customConventions?: CustomConventions | null;
 }
 
 function truncate(s: string, n: number): string {
@@ -54,10 +59,19 @@ function buildSystem(body: ChatBody, architectureAnalysis?: string): string {
     "",
     "GENERAL RULES:",
     "- Be concise. Use markdown. Use fenced ```sql blocks when showing SQL inline outside of tool calls.",
-    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to read repo files, `describe_table` to get detailed table structures, and `grep_repo` to search inside collected repo files.",
+    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to read repo files, `describe_table` to get detailed table structures, `grep_repo` to search inside collected repo files, `detect_drift` to compare the live schema against baseline SQL in the repo, `analyze_impact` to find all code touching a table/column before changing it, and `explain_sql` to estimate cost/locking of a proposed DDL or query.",
+    "- Before calling `propose_sql` for a schema change, call `analyze_impact` for each affected table/column and (when a baseline exists in repo) `detect_drift` to surface anything that already drifted.",
+    "- For DDL touching existing tables, call `explain_sql` on a representative query against the affected table and summarise locking warnings inside `propose_sql`.",
     "- Never call `apply_sql` without first calling `propose_sql` in the same thread.",
-    "- For non-PostgreSQL engines, `apply_sql` and `run_select` are unavailable — emit native SQL/DDL for the user to run manually.",
+    "- For non-PostgreSQL engines, `apply_sql`, `run_select`, and `explain_sql` are unavailable — emit native SQL/DDL for the user to run manually.",
   ];
+
+  const customText = body.customConventions
+    ? formatCustomConventionsForPrompt(body.customConventions)
+    : null;
+  if (customText) {
+    lines.push("", customText);
+  }
 
   if (architectureAnalysis) {
     lines.push(
