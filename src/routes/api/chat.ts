@@ -1,7 +1,15 @@
 // src/routes/api/chat.ts
 // Streaming chat endpoint with tools for schema/repo aware DB assistance.
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  streamText,
+  stepCountIs,
+  tool,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  type UIMessage,
+} from "ai";
 import { z } from "zod";
 import { getAiModel } from "@/lib/ai-provider.server";
 import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
@@ -147,7 +155,10 @@ export const Route = createFileRoute("/api/chat")({
         const isPg = !!conn; // assume postgres for live queries; non-pg engines won't pass connection
 
         const lastUserMsg = body.messages[body.messages.length - 1];
-        const promptText = lastUserMsg?.content || "";
+        const promptText = (lastUserMsg?.parts ?? [])
+          .filter((p: any) => p?.type === "text")
+          .map((p: any) => p.text)
+          .join("\n");
 
         // Run explicit pre-generation architecture analysis pass
         const { architectureAnalysis } = await runArchitectureAnalysis(
@@ -302,15 +313,30 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
-        const result = streamText({
-          model,
-          system: buildSystem(body, architectureAnalysis),
-          messages: await convertToModelMessages(body.messages),
-          tools,
-          stopWhen: stepCountIs(50),
+        const modelMessages = await convertToModelMessages(body.messages);
+        const stream = createUIMessageStream({
+          originalMessages: body.messages,
+          execute: ({ writer }) => {
+            // Surface the pre-generation Understanding Report as a visible part.
+            writer.write({
+              type: "data-analysis",
+              id: `analysis-${Date.now()}`,
+              data: { text: architectureAnalysis },
+            });
+
+            const result = streamText({
+              model,
+              system: buildSystem(body, architectureAnalysis),
+              messages: modelMessages,
+              tools,
+              stopWhen: stepCountIs(50),
+            });
+
+            writer.merge(result.toUIMessageStream());
+          },
         });
 
-        return result.toUIMessageStreamResponse({ originalMessages: body.messages });
+        return createUIMessageStreamResponse({ stream });
       },
     },
   },
