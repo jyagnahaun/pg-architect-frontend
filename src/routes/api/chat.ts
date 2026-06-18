@@ -244,6 +244,19 @@ export const Route = createFileRoute("/api/chat")({
               lockingWarnings: z.array(z.string()).max(20).optional(),
               confidenceScore: z.number().min(0).max(1).optional(),
               conventionsDetected: z.array(z.string()).max(20).optional(),
+              createdDetails: z.array(
+                z.object({
+                  name: z.string(),
+                  purpose: z.string(),
+                  columns: z.array(
+                    z.object({
+                      name: z.string(),
+                      type: z.string(),
+                      description: z.string(),
+                    })
+                  ),
+                })
+              ).optional(),
             }),
             execute: async (input) => ({ ...input, status: "proposed" as const }),
           }),

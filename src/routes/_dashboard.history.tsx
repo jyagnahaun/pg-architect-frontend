@@ -41,8 +41,7 @@ function HistoryPage() {
   if (entries.length === 0) {
     return (
       <div className="p-8 max-w-3xl mx-auto">
-        <h1 className="text-2xl font-semibold">History</h1>
-        <div className="glass-card p-8 mt-6 text-center">
+        <div className="glass-card p-8 text-center">
           <p className="text-sm text-[#8b949e]">No migrations yet.</p>
           <Link
             to="/architect"

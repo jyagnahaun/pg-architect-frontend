@@ -124,12 +124,6 @@ function SettingsPage() {
 
   return (
     <div className="p-8 max-w-2xl mx-auto space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">AI Configuration</h1>
-        <p className="text-sm text-[#8b949e] mt-1">
-          Customize the artificial intelligence pilot used to analyze schema conventions and design zero-downtime migrations.
-        </p>
-      </header>
 
       <section className="glass-card p-6 space-y-6">
         <div className="flex items-start gap-3 bg-[#38bdf8]/10 border border-[#38bdf8]/20 rounded-md p-3 text-xs text-[#38bdf8] leading-relaxed">

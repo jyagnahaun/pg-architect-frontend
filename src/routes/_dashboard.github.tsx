@@ -53,7 +53,22 @@ function tryParseJson(text: string): ProposalOutput | null {
 }
 
 function GithubPage() {
-  const { token, user, selectedRepo, setAuth, setSelectedRepo, signOut } = useGithubStore();
+  const {
+    token,
+    user,
+    selectedRepo,
+    selectedRepos,
+    setAuth,
+    setSelectedRepo,
+    setSelectedRepos,
+    signOut,
+    scan,
+    setScan,
+    extraPrompt,
+    setExtraPrompt,
+    proposal,
+    setProposal,
+  } = useGithubStore();
   const active = useConnectionStore((s) =>
     s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
   );
@@ -61,14 +76,19 @@ function GithubPage() {
   const [repos, setRepos] = useState<GithubRepo[]>([]);
   const [reposLoading, setReposLoading] = useState(false);
   const [query, setQuery] = useState("");
-  const [scan, setScan] = useState<ScanResult | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [extraPrompt, setExtraPrompt] = useState("");
+  const [scanProgress, setScanProgress] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [streamText, setStreamText] = useState("");
-  const [proposal, setProposal] = useState<ProposalOutput | null>(null);
   const [tab, setTab] = useState<"migration" | "rollback">("migration");
   const [applying, setApplying] = useState(false);
+
+  // Fallback and sync selectedRepos
+  useEffect(() => {
+    if (selectedRepo && (!selectedRepos || selectedRepos.length === 0)) {
+      setSelectedRepos([selectedRepo]);
+    }
+  }, [selectedRepo, selectedRepos, setSelectedRepos]);
 
   // Read OAuth handoff from URL hash on mount
   useEffect(() => {
@@ -122,47 +142,87 @@ function GithubPage() {
     return repos.filter((r) => r.full_name.toLowerCase().includes(q));
   }, [repos, query]);
 
-  const runScan = async (repo: GithubRepo): Promise<void> => {
-    if (!token) return;
-    setSelectedRepo(repo);
+  const toggleSelect = (repo: GithubRepo) => {
+    let nextRepos;
+    if (selectedRepos.some((x) => x.id === repo.id)) {
+      nextRepos = selectedRepos.filter((x) => x.id !== repo.id);
+    } else {
+      nextRepos = [...selectedRepos, repo];
+    }
+    setSelectedRepos(nextRepos);
+    setSelectedRepo(nextRepos[0] ?? null);
+  };
+
+  const runScanSelected = async (reposToScan = selectedRepos): Promise<void> => {
+    if (!token || reposToScan.length === 0) return;
     setScanning(true);
     setScan(null);
     setProposal(null);
     setStreamText("");
     try {
-      const res = await fetch("/api/github/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, fullName: repo.full_name, branch: repo.default_branch }),
-      });
-      const json = (await res.json()) as { success: boolean; data?: ScanResult; error?: string };
-      if (!json.success || !json.data) {
-        toast.error("Scan failed", { description: json.error });
-        return;
+      const combinedFiles: Array<{ path: string; content: string; truncated: boolean; kind: "sql" | "key" }> = [];
+      let totalFileCount = 0;
+      let isTruncated = false;
+      const topLevelDirsSet = new Set<string>();
+      const branchNames: string[] = [];
+
+      for (let i = 0; i < reposToScan.length; i++) {
+        const repo = reposToScan[i];
+        setScanProgress(`Scanning ${repo.full_name} (${i + 1} of ${reposToScan.length})…`);
+        const res = await fetch("/api/github/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, fullName: repo.full_name, branch: repo.default_branch }),
+        });
+        const json = (await res.json()) as { success: boolean; data?: ScanResult; error?: string };
+        if (!json.success || !json.data) {
+          throw new Error(`Scan failed for ${repo.full_name}: ${json.error || "Unknown error"}`);
+        }
+        const scanData = json.data;
+        totalFileCount += scanData.fileCount;
+        if (scanData.truncated) isTruncated = true;
+        scanData.topLevel.forEach((d) => topLevelDirsSet.add(d));
+        const branchDisplay = `${repo.name}:${scanData.branch}`;
+        if (!branchNames.includes(branchDisplay)) {
+          branchNames.push(branchDisplay);
+        }
+
+        // Prefix paths with repo name to prevent conflicts
+        const prefixed = scanData.files.map((f) => ({
+          ...f,
+          path: `${repo.full_name}/${f.path}`,
+        }));
+        combinedFiles.push(...prefixed);
       }
-      setScan(json.data);
+
+      const combinedScan: ScanResult = {
+        branch: branchNames.join(", "),
+        fileCount: totalFileCount,
+        truncated: isTruncated,
+        topLevel: Array.from(topLevelDirsSet),
+        files: combinedFiles.slice(0, 200),
+      };
+
+      setScan(combinedScan);
+
       // Push the scan into the shared chat thread so the Chat tab can reference it.
       const { useChatThreadStore } = await import("@/stores/chat-thread.store");
       useChatThreadStore.getState().setRepoScan({
-        fullName: repo.full_name,
-        branch: json.data.branch,
-        files: json.data.files.map((f) => ({
-          path: f.path,
-          content: f.content,
-          kind: f.kind,
-          truncated: f.truncated,
-        })),
+        fullName: reposToScan.map((r) => r.full_name).join(", "),
+        branch: combinedScan.branch,
+        files: combinedScan.files,
       });
-      toast.success(`Scanned ${json.data.files.length} files`);
+      toast.success(`Scanned ${reposToScan.length} repositories, collected ${combinedScan.files.length} files`);
     } catch (err) {
-      toast.error("Network error", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Scan failed", { description: err instanceof Error ? err.message : String(err) });
     } finally {
       setScanning(false);
+      setScanProgress(null);
     }
   };
 
   const analyze = async (): Promise<void> => {
-    if (!selectedRepo || !scan) return;
+    if (selectedRepos.length === 0 || !scan) return;
     setAnalyzing(true);
     setProposal(null);
     setStreamText("");
@@ -178,7 +238,7 @@ function GithubPage() {
           "x-ai-api-key": settings.apiKey,
         },
         body: JSON.stringify({
-          repoFullName: selectedRepo.full_name,
+          repoFullName: selectedRepos.map((r) => r.full_name).join(", "),
           branch: scan.branch,
           engineId: engine?.id ?? "postgresql",
           engineLabel: engine?.label ?? "PostgreSQL",
@@ -250,36 +310,29 @@ function GithubPage() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <GitBranch className="h-5 w-5" /> GitHub Import
-          </h1>
-          <p className="text-sm text-[#8b949e] mt-1">
-            Connect a GitHub repository. We scan SQL migrations and key files, then the AI proposes
-            schema for your active connection. Preview, then apply.
-          </p>
-        </div>
-        {token && user && (
-          <div className="flex items-center gap-3">
-            <div className="text-right text-xs">
-              <div className="text-[#e6edf3]">@{user.login}</div>
-              <div className="text-[#8b949e]">{active ? `Target: ${getEngine(active.engine).label}` : "No active connection"}</div>
-            </div>
+      {token && user && (
+        <div className="flex items-center justify-between gap-4 border-b border-white/8 pb-4">
+          <div className="flex items-center gap-2.5 text-xs text-[#8b949e]">
             {user.avatar_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.avatar_url} alt="" className="h-8 w-8 rounded-full" />
+              <img
+                src={user.avatar_url}
+                alt={user.login}
+                className="h-5 w-5 rounded-full border border-white/10 shrink-0"
+              />
             )}
-            <button
-              type="button"
-              onClick={signOut}
-              className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1"
-            >
-              <LogOut className="h-3 w-3" /> Disconnect
-            </button>
+            <span>
+              Logged in as <span className="text-[#e6edf3] font-medium">@{user.login}</span> · Target Engine: <span className="text-[#e6edf3] font-semibold">{active ? getEngine(active.engine).label : "none"}</span>
+            </span>
           </div>
-        )}
-      </header>
+          <button
+            type="button"
+            onClick={signOut}
+            className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1.5"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Disconnect
+          </button>
+        </div>
+      )}
 
       {!token ? (
         <div className="glass-card p-8 text-center space-y-4">
@@ -321,52 +374,79 @@ function GithubPage() {
                 className="w-full bg-[#0d1117] border border-white/8 rounded-md pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:border-white/20"
               />
             </div>
+            {selectedRepos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void runScanSelected()}
+                disabled={scanning}
+                className="w-full btn-primary rounded-md py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 transition disabled:opacity-60 mb-2"
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                Scan Selected ({selectedRepos.length})
+              </button>
+            )}
             <div className="max-h-[480px] overflow-auto space-y-1">
               {reposLoading && <div className="text-xs text-[#8b949e]">Loading…</div>}
               {!reposLoading && filteredRepos.length === 0 && (
                 <div className="text-xs text-[#8b949e]">No repositories.</div>
               )}
-              {filteredRepos.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => void runScan(r)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition ${
-                    selectedRepo?.id === r.id
-                      ? "bg-[#161b22] text-[#e6edf3]"
-                      : "text-[#8b949e] hover:bg-[#161b22] hover:text-[#e6edf3]"
-                  }`}
-                >
-                  <div className="font-medium truncate">{r.full_name}</div>
-                  {r.description && <div className="truncate text-[10px] opacity-70">{r.description}</div>}
-                </button>
-              ))}
+              {filteredRepos.map((r) => {
+                const isSelected = selectedRepos.some((x) => x.id === r.id);
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => toggleSelect(r)}
+                    className={`w-full text-left px-2 py-2 rounded-md text-xs transition flex items-center gap-2.5 ${
+                      isSelected
+                        ? "bg-[#161b22] text-[#e6edf3]"
+                        : "text-[#8b949e] hover:bg-[#161b22]/50 hover:text-[#e6edf3]"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      readOnly
+                      className="rounded border-white/20 bg-[#0d1117] h-3.5 w-3.5 focus:ring-0 text-blue-500 cursor-pointer"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium truncate">{r.full_name}</div>
+                      {r.description && <div className="truncate text-[10px] opacity-70 mt-0.5">{r.description}</div>}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Right panel */}
           <div className="col-span-12 lg:col-span-8 space-y-4">
             {scanning && (
-              <div className="glass-card p-4 text-sm text-[#8b949e]">Scanning repository…</div>
+              <div className="glass-card p-4 text-sm text-[#8b949e] flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 animate-spin text-blue-400" />
+                <span>{scanProgress || "Scanning repositories…"}</span>
+              </div>
             )}
 
-            {scan && selectedRepo && (
+            {scan && selectedRepos.length > 0 && (
               <div className="glass-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-semibold">{selectedRepo.full_name}</div>
-                    <div className="text-[11px] text-[#8b949e]">
-                      branch {scan.branch} · {scan.fileCount} files in tree · {scan.files.length} collected
+                  <div className="min-w-0 flex-1 pr-4">
+                    <div className="text-sm font-semibold truncate">
+                      {selectedRepos.map((r) => r.name).join(" + ")}
+                    </div>
+                    <div className="text-[11px] text-[#8b949e] truncate mt-0.5">
+                      branches: {scan.branch} · {scan.fileCount} files in trees · {scan.files.length} collected
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={async () => {
                         const { useChatThreadStore } = await import("@/stores/chat-thread.store");
                         useChatThreadStore.getState().setContextSource(active ? "both" : "repo");
                         useChatThreadStore.getState().setPendingPrompt(
-                          `I just scanned ${selectedRepo.full_name}@${scan.branch}. Summarise the schema you can infer from these files and suggest what to do next.`,
+                          `I just scanned the following repositories: ${selectedRepos.map((r) => r.full_name).join(", ")}. Summarise the schema you can infer from these files and suggest what to do next.`,
                         );
                         window.location.assign("/chat");
                       }}

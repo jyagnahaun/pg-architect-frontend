@@ -1,6 +1,7 @@
 // src/stores/chat-thread.store.ts
-// Shared, in-memory chat thread (no persistence).
+// Shared, persisted chat thread.
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 import type { UIMessage } from "ai";
 
 export type ContextSource = "schema" | "repo" | "both";
@@ -30,14 +31,22 @@ interface ChatThreadState {
   reset: () => void;
 }
 
-export const useChatThreadStore = create<ChatThreadState>((set) => ({
-  messages: [],
-  pendingPrompt: null,
-  contextSource: "schema",
-  repoScan: null,
-  setMessages: (messages) => set({ messages }),
-  setPendingPrompt: (pendingPrompt) => set({ pendingPrompt }),
-  setContextSource: (contextSource) => set({ contextSource }),
-  setRepoScan: (repoScan) => set({ repoScan }),
-  reset: () => set({ messages: [], pendingPrompt: null }),
-}));
+export const useChatThreadStore = create<ChatThreadState>()(
+  persist(
+    (set) => ({
+      messages: [],
+      pendingPrompt: null,
+      contextSource: "schema",
+      repoScan: null,
+      setMessages: (messages) => set({ messages }),
+      setPendingPrompt: (pendingPrompt) => set({ pendingPrompt }),
+      setContextSource: (contextSource) => set({ contextSource }),
+      setRepoScan: (repoScan) => set({ repoScan }),
+      reset: () => set({ messages: [], pendingPrompt: null }),
+    }),
+    {
+      name: "db-architect-chat-thread",
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);

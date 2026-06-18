@@ -1,6 +1,8 @@
 // src/routes/_dashboard.tsx
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import authStore from "../store/authStore";
 
 export const Route = createFileRoute("/_dashboard")({
@@ -18,11 +20,20 @@ export const Route = createFileRoute("/_dashboard")({
 
 function DashboardLayout() {
   return (
-    <div className="flex min-h-screen bg-[#0a0c10] text-[#e6edf3]">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
-        <Outlet />
-      </main>
+    <div className="flex flex-col h-screen bg-[#0a0c10] text-[#e6edf3] overflow-hidden">
+      {/* Top Header */}
+      <Header />
+
+      {/* Main Body */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <Sidebar />
+        <main className="flex-1 overflow-auto bg-[#0a0c10]">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Bottom Footer */}
+      <Footer />
     </div>
   );
 }

@@ -30,6 +30,7 @@ import {
   ToolInput,
   ToolOutput,
 } from "@/components/ai-elements/tool";
+import { MigrationReview } from "@/components/architect/MigrationReview";
 
 import { useConnectionStore } from "@/stores/connection.store";
 import { useChatThreadStore, type ContextSource } from "@/stores/chat-thread.store";
@@ -146,29 +147,10 @@ function ChatPage() {
   const isLoading = status === "submitted" || status === "streaming";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-0px)] max-w-5xl mx-auto w-full">
-      <header className="px-8 pt-6 pb-3 border-b border-white/8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" /> Architect AI
-            </h1>
-            <p className="text-sm text-[#8b949e] mt-1">
-              Chat with your schema and/or repo. Ask questions, request schema changes — the AI
-              detects conventions, drafts zero-downtime migrations with rollback, and applies them
-              on your approval.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClear}
-            className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1"
-          >
-            <Trash2 className="h-3 w-3" /> Clear
-          </button>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+    <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
+      {/* Page Toolbar */}
+      <div className="px-8 py-3 border-b border-white/8 flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-[#8b949e]">Context:</span>
           {(["schema", "repo", "both"] as ContextSource[]).map((s) => (
             <button
@@ -206,7 +188,15 @@ function ChatPage() {
             </button>
           )}
         </div>
-      </header>
+
+        <button
+          type="button"
+          onClick={handleClear}
+          className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1"
+        >
+          <Trash2 className="h-3 w-3" /> Clear
+        </button>
+      </div>
 
       <Conversation className="flex-1 min-h-0">
         <ConversationContent className="px-8 py-6 space-y-4">
@@ -237,15 +227,44 @@ function ChatPage() {
                       ? tp.type.slice(5)
                       : "tool";
                     const needsApprove = tp.state === "approval-requested";
+
+                    const isProposeSql = toolName === "propose_sql";
+                    const proposalData = (tp.output || tp.input) as any;
+                    const hasProposal = isProposeSql && proposalData && proposalData.migrationSql;
+
+                    // Build standard props structure for MigrationReview component
+                    const reviewOutput = hasProposal ? {
+                      analysis: proposalData.rationale || proposalData.analysis || "",
+                      migrationSql: proposalData.migrationSql || "",
+                      rollbackSql: proposalData.rollbackSql || "",
+                      affectedTables: proposalData.affectedTables || [],
+                      potentialRisks: proposalData.potentialRisks || [],
+                      lockingWarnings: proposalData.lockingWarnings || [],
+                      confidenceScore: proposalData.confidenceScore || 1.0,
+                      conventionsDetected: proposalData.conventionsDetected || [],
+                      createdDetails: proposalData.createdDetails || [],
+                    } : null;
+
                     return (
-                      <Tool key={i} defaultOpen={false}>
+                      <Tool key={i} defaultOpen={isProposeSql}>
                         <ToolHeader type={tp.type as `tool-${string}`} state={tp.state} />
                         <ToolContent>
-                          <ToolInput input={tp.input} />
-                          <ToolOutput
-                            output={tp.output ? <pre className="text-xs whitespace-pre-wrap break-words">{JSON.stringify(tp.output, null, 2)}</pre> : null}
-                            errorText={tp.errorText}
-                          />
+                          {isProposeSql && reviewOutput ? (
+                            <div className="w-full mt-2">
+                              <MigrationReview
+                                output={reviewOutput}
+                                dbType={active?.dbType || "postgresql"}
+                              />
+                            </div>
+                          ) : (
+                            <>
+                              <ToolInput input={tp.input} />
+                              <ToolOutput
+                                output={tp.output ? <pre className="text-xs whitespace-pre-wrap break-words">{JSON.stringify(tp.output, null, 2)}</pre> : null}
+                                errorText={tp.errorText}
+                              />
+                            </>
+                          )}
                           {needsApprove && (
                             <div className="px-4 pb-3 flex gap-2">
                               <button

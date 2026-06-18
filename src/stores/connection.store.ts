@@ -117,8 +117,9 @@ export const useConnectionStore = create<ConnectionState>()(
       name: "db-architect-connections",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        connections: state.connections.map((c) => ({ ...c, password: "" })),
+        connections: state.connections,
         activeConnectionId: state.activeConnectionId,
+        schemaCache: state.schemaCache,
       }),
     },
   ),

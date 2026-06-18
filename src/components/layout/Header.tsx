@@ -1,0 +1,154 @@
+// src/components/layout/Header.tsx
+import { useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Database, Settings, LogOut, ChevronDown, Radio } from "lucide-react";
+import { useConnectionStore } from "@/stores/connection.store";
+import { useAuth } from "@/hooks/useAuth";
+
+const ROUTE_INFO: Record<string, { title: string; description: string }> = {
+  "/connections": {
+    title: "Connections",
+    description: "Manage database profiles and sync schema details.",
+  },
+  "/schema": {
+    title: "Schema Inspector",
+    description: "Inspect tables, columns, indexes, constraints, and RLS policies.",
+  },
+  "/chat": {
+    title: "Architect AI Chat",
+    description: "Interact with your schema/repo to draft zero-downtime migrations.",
+  },
+  "/github": {
+    title: "GitHub Import",
+    description: "Scan repository migrations & ORM models to infer schemas.",
+  },
+  "/history": {
+    title: "Migration History",
+    description: "Review and manage previously generated forward/rollback SQL scripts.",
+  },
+  "/settings": {
+    title: "AI Configuration",
+    description: "Configure the AI provider, models, and API credentials.",
+  },
+};
+
+export function Header() {
+  const [profileOpen, setProfileOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  
+  const active = useConnectionStore((s) =>
+    s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
+  );
+  const { profile, signOut } = useAuth();
+
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    await signOut();
+  };
+
+  // Find matching route info
+  const activeRoute = Object.entries(ROUTE_INFO).find(([route]) => 
+    pathname.startsWith(route)
+  )?.[1] ?? {
+    title: "Dashboard",
+    description: "AI-powered database schema and migration tool.",
+  };
+
+  return (
+    <header className="h-14 shrink-0 border-b border-white/8 bg-[#0d1117] flex items-center justify-between px-6 z-30">
+      {/* Left: Branding & Page Details */}
+      <div className="flex items-center gap-4">
+        <Link to="/connections" className="flex items-center gap-2 hover:opacity-90 transition">
+          <div className="h-7 w-7 rounded bg-gradient-to-br from-[#3b82f6] to-[#2563eb] flex items-center justify-center">
+            <Database className="h-3.5 w-3.5 text-white" />
+          </div>
+          <span className="text-sm font-semibold tracking-wide text-[#e6edf3]">SchemaPilot</span>
+        </Link>
+
+        {/* Dynamic Page Header */}
+        <div className="hidden sm:flex flex-col ml-4 pl-4 border-l border-white/8 min-w-0">
+          <h2 className="text-xs font-semibold text-[#e6edf3]">{activeRoute.title}</h2>
+          <p className="text-[10px] text-[#8b949e] truncate max-w-[320px] md:max-w-[480px]">
+            {activeRoute.description}
+          </p>
+        </div>
+      </div>
+
+      {/* Right: Active DB Status & Profile */}
+      <div className="flex items-center gap-4">
+        {/* Active Database Status */}
+        {active ? (
+          <div className="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1 border border-white/5 text-xs">
+            <Radio className="h-3 w-3 text-[#22c55e] animate-pulse" />
+            <span className="text-[#8b949e]">Active:</span>
+            <span className="font-medium text-[#e6edf3] max-w-[120px] truncate">{active.label}</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1 border border-white/5 text-xs text-[#8b949e]">
+            <Radio className="h-3 w-3 opacity-30" />
+            <span>No Active Connection</span>
+          </div>
+        )}
+
+        <div className="h-4 w-px bg-white/8" />
+
+        {/* Profile Dropdown */}
+        {profile && (
+          <div className="relative">
+            <button
+              onClick={() => setProfileOpen((v) => !v)}
+              className="flex items-center gap-2 text-xs text-[#8b949e] hover:text-[#e6edf3] transition focus:outline-none"
+            >
+              <div className="h-6 w-6 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-[10px] font-bold text-blue-400">
+                {profile.full_name?.slice(0, 2).toUpperCase() || "DV"}
+              </div>
+              <span className="max-w-[100px] truncate font-medium">{profile.full_name || "Developer"}</span>
+              <ChevronDown className="h-3 w-3" />
+            </button>
+
+            {profileOpen && (
+              <>
+                {/* Backdrop handler */}
+                <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+
+                {/* Dropdown Menu */}
+                <div className="absolute right-0 mt-2 w-56 rounded-xl border border-white/10 bg-[#161b22] shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-4 py-3 border-b border-white/5 bg-[#0d1117]/30">
+                    <div className="text-sm font-semibold text-[#e6edf3] truncate">
+                      {profile.full_name || "Developer"}
+                    </div>
+                    <div className="text-[11px] text-[#8b949e] truncate mt-0.5">
+                      {profile.email}
+                    </div>
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      to="/settings"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#e6edf3] hover:bg-white/5 transition"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#8b949e]" />
+                      AI Configuration
+                    </Link>
+                  </div>
+
+                  <div className="border-t border-white/5" />
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#ef4444] hover:bg-[#ef4444]/10 transition text-left"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Logout
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

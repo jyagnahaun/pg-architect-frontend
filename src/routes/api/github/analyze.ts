@@ -13,13 +13,13 @@ const FileSchema = z.object({
 });
 
 const BodySchema = z.object({
-  repoFullName: z.string().min(3).max(140),
-  branch: z.string().min(1).max(140),
+  repoFullName: z.string().min(3).max(1000),
+  branch: z.string().min(1).max(1000),
   engineId: z.string().min(1).max(64).optional(),
   engineLabel: z.string().min(1).max(128).optional(),
   dialectHint: z.string().min(1).max(2000).optional(),
   topLevel: z.array(z.string().max(120)).max(80).optional(),
-  files: z.array(FileSchema).max(60),
+  files: z.array(FileSchema).max(200),
   extraPrompt: z.string().max(2000).optional(),
 });
 

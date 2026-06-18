@@ -427,13 +427,14 @@ export const CodeBlockContent = ({
 };
 
 export const CodeBlock = ({
-  code,
+  code: rawCode,
   language,
   showLineNumbers = false,
   className,
   children,
   ...props
 }: CodeBlockProps) => {
+  const code = rawCode || "";
   const contextValue = useMemo(() => ({ code }), [code]);
 
   return (
