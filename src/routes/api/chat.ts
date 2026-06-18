@@ -13,10 +13,29 @@ import {
 import { z } from "zod";
 import { getAiModel } from "@/lib/ai-provider.server";
 import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
-import {
-  formatCustomConventionsForPrompt,
-  type CustomConventions,
-} from "@/stores/custom-conventions.store";
+
+interface CustomConventions {
+  enabled: boolean;
+  pkType: string;
+  namingPattern: string;
+  requiredAuditColumns: string[];
+  rules: string;
+}
+
+function formatCustomConventionsForPrompt(c: CustomConventions): string | null {
+  if (!c.enabled) return null;
+  const lines: string[] = ["USER-DEFINED CUSTOM CONVENTIONS (MANDATORY — override auto-detected conventions):"];
+  if (c.pkType) lines.push(`- Primary key type: ${c.pkType}`);
+  if (c.namingPattern) lines.push(`- Naming pattern: ${c.namingPattern}`);
+  if (c.requiredAuditColumns?.length)
+    lines.push(`- Required audit columns on every new table: ${c.requiredAuditColumns.join(", ")}`);
+  if (c.rules?.trim()) lines.push(`- Additional rules:\n${c.rules.trim()}`);
+  if (lines.length === 1) return null;
+  lines.push(
+    "You MUST validate every proposed migration against these rules. If a request would violate them, point it out before calling propose_sql, and either adjust the DDL to comply or ask the user how to proceed.",
+  );
+  return lines.join("\n");
+}
 
 interface ConnectionPayload {
   host: string;
