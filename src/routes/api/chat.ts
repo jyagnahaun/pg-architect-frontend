@@ -313,6 +313,7 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
+        const modelMessages = await convertToModelMessages(body.messages);
         const stream = createUIMessageStream({
           originalMessages: body.messages,
           execute: ({ writer }) => {
