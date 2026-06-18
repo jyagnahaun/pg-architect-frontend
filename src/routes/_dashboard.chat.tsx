@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { toast } from "sonner";
-import { Database, GitBranch, MessageSquare, Trash2 } from "lucide-react";
+import { Database, GitBranch, MessageSquare, Settings2, Trash2 } from "lucide-react";
 
 import {
   Conversation,
@@ -34,6 +34,7 @@ import { MigrationReview } from "@/components/architect/MigrationReview";
 
 import { useConnectionStore } from "@/stores/connection.store";
 import { useChatThreadStore, type ContextSource } from "@/stores/chat-thread.store";
+import { useCustomConventionsStore } from "@/stores/custom-conventions.store";
 import { getEngine } from "@/lib/db-engines";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
 
@@ -74,6 +75,7 @@ function ChatPage() {
         api: "/api/chat",
         prepareSendMessagesRequest: ({ messages }) => {
           const settings = useAiSettingsStore.getState();
+          const conventions = useCustomConventionsStore.getState();
           return {
             body: {
               messages,
@@ -91,6 +93,15 @@ function ChatPage() {
                   : null,
               schema: includeSchema ? schema : null,
               repo: includeRepo ? repoScan : null,
+              customConventions: conventions.enabled
+                ? {
+                    enabled: conventions.enabled,
+                    pkType: conventions.pkType,
+                    namingPattern: conventions.namingPattern,
+                    requiredAuditColumns: conventions.requiredAuditColumns,
+                    rules: conventions.rules,
+                  }
+                : null,
             },
             headers: {
               "x-ai-provider": settings.provider,
@@ -145,6 +156,8 @@ function ChatPage() {
   };
 
   const isLoading = status === "submitted" || status === "streaming";
+  const conv = useCustomConventionsStore();
+  const [convOpen, setConvOpen] = useState(false);
 
   return (
     <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
@@ -189,14 +202,88 @@ function ChatPage() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleClear}
-          className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1"
-        >
-          <Trash2 className="h-3 w-3" /> Clear
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setConvOpen((o) => !o)}
+            className={`text-xs flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+              conv.enabled
+                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200"
+                : "border-white/10 text-[#8b949e] hover:text-[#e6edf3]"
+            }`}
+            title="Custom conventions"
+          >
+            <Settings2 className="h-3 w-3" /> Conventions{conv.enabled ? " · on" : ""}
+          </button>
+          <button
+            type="button"
+            onClick={handleClear}
+            className="text-xs text-[#8b949e] hover:text-[#e6edf3] flex items-center gap-1"
+          >
+            <Trash2 className="h-3 w-3" /> Clear
+          </button>
+        </div>
       </div>
+
+      {convOpen && (
+        <div className="px-8 py-3 border-b border-white/8 bg-white/[0.02] grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <label className="flex items-center gap-2 col-span-full">
+            <input
+              type="checkbox"
+              checked={conv.enabled}
+              onChange={(e) => conv.setAll({ enabled: e.target.checked })}
+            />
+            <span className="text-[#e6edf3]">Enforce my custom conventions in every migration</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[#8b949e]">Preferred PK type</span>
+            <input
+              type="text"
+              placeholder="e.g. uuid, bigserial"
+              value={conv.pkType}
+              onChange={(e) => conv.setAll({ pkType: e.target.value })}
+              className="bg-black/30 border border-white/10 rounded-md px-2 py-1 text-[#e6edf3]"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[#8b949e]">Naming pattern</span>
+            <input
+              type="text"
+              placeholder="e.g. snake_case, camelCase"
+              value={conv.namingPattern}
+              onChange={(e) => conv.setAll({ namingPattern: e.target.value })}
+              className="bg-black/30 border border-white/10 rounded-md px-2 py-1 text-[#e6edf3]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 col-span-full">
+            <span className="text-[#8b949e]">Required audit columns (comma-separated)</span>
+            <input
+              type="text"
+              placeholder="created_at, updated_at, created_by"
+              value={conv.requiredAuditColumns.join(", ")}
+              onChange={(e) =>
+                conv.setAll({
+                  requiredAuditColumns: e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              className="bg-black/30 border border-white/10 rounded-md px-2 py-1 text-[#e6edf3]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 col-span-full">
+            <span className="text-[#8b949e]">Additional rules</span>
+            <textarea
+              rows={3}
+              placeholder="e.g. All FK columns must end in _id. All tables must have RLS enabled."
+              value={conv.rules}
+              onChange={(e) => conv.setAll({ rules: e.target.value })}
+              className="bg-black/30 border border-white/10 rounded-md px-2 py-1 text-[#e6edf3] font-mono"
+            />
+          </label>
+        </div>
+      )}
 
       <Conversation className="flex-1 min-h-0">
         <ConversationContent className="px-8 py-6 space-y-4">
