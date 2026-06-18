@@ -155,7 +155,10 @@ export const Route = createFileRoute("/api/chat")({
         const isPg = !!conn; // assume postgres for live queries; non-pg engines won't pass connection
 
         const lastUserMsg = body.messages[body.messages.length - 1];
-        const promptText = lastUserMsg?.content || "";
+        const promptText = (lastUserMsg?.parts ?? [])
+          .filter((p: any) => p?.type === "text")
+          .map((p: any) => p.text)
+          .join("\n");
 
         // Run explicit pre-generation architecture analysis pass
         const { architectureAnalysis } = await runArchitectureAnalysis(
