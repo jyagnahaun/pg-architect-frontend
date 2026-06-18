@@ -313,15 +313,29 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
-        const result = streamText({
-          model,
-          system: buildSystem(body, architectureAnalysis),
-          messages: await convertToModelMessages(body.messages),
-          tools,
-          stopWhen: stepCountIs(50),
+        const stream = createUIMessageStream({
+          originalMessages: body.messages,
+          execute: ({ writer }) => {
+            // Surface the pre-generation Understanding Report as a visible part.
+            writer.write({
+              type: "data-analysis",
+              id: `analysis-${Date.now()}`,
+              data: { text: architectureAnalysis },
+            });
+
+            const result = streamText({
+              model,
+              system: buildSystem(body, architectureAnalysis),
+              messages: convertToModelMessages(body.messages),
+              tools,
+              stopWhen: stepCountIs(50),
+            });
+
+            writer.merge(result.toUIMessageStream());
+          },
         });
 
-        return result.toUIMessageStreamResponse({ originalMessages: body.messages });
+        return createUIMessageStreamResponse({ stream });
       },
     },
   },
