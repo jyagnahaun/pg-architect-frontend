@@ -257,6 +257,156 @@ export const Route = createFileRoute("/api/chat")({
               return { results, query };
             }
           }),
+          detect_drift: tool({
+            description:
+              "Compare the live schema snapshot against baseline DDL collected from the repository (CREATE TABLE statements in .sql files). Reports tables present only in DB, only in baseline, and column-level differences. Use this before proposing migrations to surface manual changes.",
+            inputSchema: z.object({
+              tableFilter: z.string().max(256).optional().describe("Optional case-insensitive substring; only tables matching are compared."),
+            }),
+            execute: async ({ tableFilter }) => {
+              const schemaObj = body.schema as any;
+              if (!schemaObj?.tables) return { error: "No live schema snapshot available." };
+              const files = body.repo?.files ?? [];
+              const sqlFiles = files.filter((f) => f.kind === "sql" || /\.sql$/i.test(f.path));
+              if (sqlFiles.length === 0)
+                return { error: "No baseline .sql files in collected repo. Drift requires a SQL baseline." };
+
+              // Parse CREATE TABLE statements from baseline SQL.
+              const baseline: Record<string, { columns: string[]; source: string }> = {};
+              const createRe = /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:"?[\w]+"?\.)?"?([\w]+)"?\s*\(([\s\S]*?)\)\s*;/gi;
+              for (const f of sqlFiles) {
+                let m: RegExpExecArray | null;
+                while ((m = createRe.exec(f.content))) {
+                  const name = m[1].toLowerCase();
+                  const body = m[2];
+                  const cols = body
+                    .split(/,(?![^()]*\))/g)
+                    .map((s) => s.trim())
+                    .filter((s) => s && !/^(primary\s+key|foreign\s+key|unique|check|constraint)\b/i.test(s))
+                    .map((s) => (s.match(/^"?([\w]+)"?/)?.[1] ?? "").toLowerCase())
+                    .filter(Boolean);
+                  baseline[name] = { columns: cols, source: f.path };
+                }
+              }
+
+              const filter = tableFilter?.toLowerCase();
+              const liveTables: Record<string, string[]> = {};
+              for (const t of schemaObj.tables) {
+                const n = t.name.toLowerCase();
+                if (filter && !n.includes(filter)) continue;
+                liveTables[n] = (t.columns ?? []).map((c: any) => c.name.toLowerCase());
+              }
+
+              const onlyInDb: string[] = [];
+              const onlyInBaseline: string[] = [];
+              const columnDiffs: Array<{ table: string; missingInDb: string[]; missingInBaseline: string[] }> = [];
+
+              for (const name of Object.keys(liveTables)) {
+                if (!baseline[name]) {
+                  onlyInDb.push(name);
+                  continue;
+                }
+                const liveSet = new Set(liveTables[name]);
+                const baseSet = new Set(baseline[name].columns);
+                const missingInDb = [...baseSet].filter((c) => !liveSet.has(c));
+                const missingInBaseline = [...liveSet].filter((c) => !baseSet.has(c));
+                if (missingInDb.length || missingInBaseline.length) {
+                  columnDiffs.push({ table: name, missingInDb, missingInBaseline });
+                }
+              }
+              for (const name of Object.keys(baseline)) {
+                if (!liveTables[name] && (!filter || name.includes(filter))) onlyInBaseline.push(name);
+              }
+
+              const driftCount = onlyInDb.length + onlyInBaseline.length + columnDiffs.length;
+              return {
+                baselineFileCount: sqlFiles.length,
+                baselineTableCount: Object.keys(baseline).length,
+                liveTableCount: Object.keys(liveTables).length,
+                driftCount,
+                onlyInDb,
+                onlyInBaseline,
+                columnDiffs,
+              };
+            },
+          }),
+          analyze_impact: tool({
+            description:
+              "Find every file/line in the collected repo that references a given table or column. Use before proposing any schema change to enumerate the downstream code impact (ORM models, raw SQL, API handlers).",
+            inputSchema: z.object({
+              table: z.string().min(1).max(128),
+              column: z.string().max(128).optional(),
+            }),
+            execute: async ({ table, column }) => {
+              const files = body.repo?.files ?? [];
+              if (files.length === 0) return { error: "No repo files in context." };
+              const needles = [table, ...(column ? [column, `${table}.${column}`, `${table}_${column}`] : [])];
+              const reList = needles.map((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\b`, "i"));
+              const hits: Array<{ path: string; lines: Array<{ line: number; text: string; needle: string }> }> = [];
+              for (const f of files) {
+                const lines = f.content.split("\n");
+                const matches: Array<{ line: number; text: string; needle: string }> = [];
+                for (let i = 0; i < lines.length; i++) {
+                  for (let k = 0; k < reList.length; k++) {
+                    if (reList[k].test(lines[i])) {
+                      matches.push({ line: i + 1, text: lines[i].trim().slice(0, 240), needle: needles[k] });
+                      break;
+                    }
+                  }
+                  if (matches.length >= 15) {
+                    matches.push({ line: -1, text: "…(more truncated)", needle: "" });
+                    break;
+                  }
+                }
+                if (matches.length) hits.push({ path: f.path, lines: matches });
+                if (hits.length >= 30) break;
+              }
+              const byKind: Record<string, number> = {};
+              for (const h of hits) {
+                const ext = h.path.split(".").pop()?.toLowerCase() ?? "";
+                byKind[ext] = (byKind[ext] ?? 0) + 1;
+              }
+              return { table, column: column ?? null, fileMatchCount: hits.length, byExtension: byKind, hits };
+            },
+          }),
+          explain_sql: tool({
+            description:
+              "Run `EXPLAIN` (plan only, no ANALYZE) against the live PostgreSQL connection to estimate cost and detect sequential scans / lock-heavy plans for a SELECT or DDL statement. Returns the plan rows. PostgreSQL only.",
+            inputSchema: z.object({
+              sql: z.string().min(1).max(8000),
+              analyze: z.boolean().optional().default(false).describe("Set true ONLY in a non-production environment; runs EXPLAIN ANALYZE which executes the query."),
+            }),
+            execute: async ({ sql, analyze }) => {
+              if (!isPg || !conn) return { error: "No active PostgreSQL connection." };
+              const trimmed = sql.trim().replace(/;+\s*$/, "");
+              const head = trimmed.toLowerCase();
+              if (analyze && !/^(select|with)\b/.test(head)) {
+                return { error: "EXPLAIN ANALYZE is only allowed for SELECT/WITH here." };
+              }
+              try {
+                const { buildConnectionString, withClient } = await import("@/lib/pg-pool.server");
+                const cs = buildConnectionString(conn);
+                const rows = await withClient(cs, async (c) => {
+                  const r = await c.query(`EXPLAIN ${analyze ? "(ANALYZE, BUFFERS, FORMAT TEXT) " : ""}${trimmed}`);
+                  return r.rows;
+                });
+                const plan = rows.map((r: any) => r["QUERY PLAN"]).join("\n");
+                const warnings: string[] = [];
+                if (/Seq Scan/i.test(plan)) warnings.push("Plan contains a Sequential Scan; consider an index.");
+                if (/cost=\d+\.\d+\.\.(\d+)\.\d+/.test(plan)) {
+                  const max = Math.max(
+                    ...[...plan.matchAll(/cost=\d+\.\d+\.\.(\d+)\.\d+/g)].map((m) => Number(m[1])),
+                  );
+                  if (max > 100000) warnings.push(`High estimated cost (~${max}).`);
+                }
+                if (/^\s*(create\s+index(?!\s+concurrently)|alter\s+table)/i.test(trimmed))
+                  warnings.push("DDL takes ACCESS EXCLUSIVE / SHARE locks. Use CREATE INDEX CONCURRENTLY where possible.");
+                return { plan, warnings };
+              } catch (err) {
+                return { error: err instanceof Error ? err.message : String(err) };
+              }
+            },
+          }),
           propose_sql: tool({
             description:
               "Draft a forward migration (and rollback) following detected conventions and zero-downtime patterns. Returns the structured proposal for the user to review. Does NOT execute.",
