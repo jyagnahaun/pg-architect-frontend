@@ -29,6 +29,14 @@ import {
   useState,
 } from "react";
 import { Streamdown } from "streamdown";
+import {
+  CodeBlock,
+  CodeBlockHeader,
+  CodeBlockTitle,
+  CodeBlockFilename,
+  CodeBlockActions,
+  CodeBlockCopyButton,
+} from "./code-block";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -321,7 +329,55 @@ export const MessageBranchPage = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
-const streamdownPlugins = { cjk, code, math, mermaid };
+const CustomCodeBlock = ({
+  code,
+  language,
+}: {
+  code: string;
+  language: string;
+}) => {
+  return (
+    <CodeBlock code={code} language={language as any} className="my-3 border rounded-lg overflow-hidden bg-background">
+      <CodeBlockHeader className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
+        <CodeBlockTitle>
+          <CodeBlockFilename className="font-mono">{language || "text"}</CodeBlockFilename>
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+    </CodeBlock>
+  );
+};
+
+const streamdownPlugins = {
+  cjk,
+  code,
+  math,
+  mermaid,
+  renderers: [
+    {
+      language: [
+        "sql",
+        "json",
+        "plaintext",
+        "javascript",
+        "typescript",
+        "bash",
+        "sh",
+        "html",
+        "css",
+        "yaml",
+        "yml",
+        "markdown",
+        "md",
+        "txt",
+        "text",
+      ],
+      component: CustomCodeBlock,
+    },
+  ],
+};
 
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { streamText } from "ai";
 import { getAiModel } from "@/lib/ai-provider.server";
+import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
 
 const FileSchema = z.object({
   path: z.string().max(512),
@@ -22,8 +23,8 @@ const BodySchema = z.object({
   extraPrompt: z.string().max(2000).optional(),
 });
 
-function buildSystemPrompt(engineLabel: string, dialectHint: string): string {
-  return `You are a database migration architect. The user is importing a GitHub repository and wants you to derive a database schema for the target engine.
+function buildSystemPrompt(engineLabel: string, dialectHint: string, architectureAnalysis?: string): string {
+  let prompt = `You are a database migration architect. The user is importing a GitHub repository and wants you to derive a database schema for the target engine.
 
 TARGET ENGINE: ${engineLabel}
 DIALECT GUIDANCE: ${dialectHint}
@@ -37,11 +38,36 @@ YOUR JOB:
 2. Combine existing SQL migrations (treat as authoritative) with inferred entities from ORM/model files and README context.
 3. Emit a single forward migration in the TARGET ENGINE's native syntax that brings an empty database to the desired state.
 4. Emit a rollback migration that fully undoes the forward migration.
-5. Follow zero-downtime patterns per engine where they apply (CONCURRENTLY for Postgres indexes, ONLINE for MSSQL, background:true for MongoDB).
+5. Follow zero-downtime patterns per engine where they apply (CONCURRENTLY for Postgres indexes, ONLINE for MSSQL, background:true for MongoDB).`;
+
+  if (architectureAnalysis) {
+    prompt += `
+
+--- ARCHITECTURAL ANALYSIS PASS RESULTS (AUTHORITATIVE) ---
+You MUST base your response on this pre-generation analysis. Never skip these guidelines, affected/related tables, or risks:
+${architectureAnalysis}
+-----------------------------------------------------------`;
+  }
+
+  prompt += `
+
+FORCE ANALYSIS BEFORE SOLUTION:
+You are a software architect. NEVER generate code immediately.
+Follow these steps:
+Step 1: Analyze repository structure and existing patterns.
+Step 2: Analyze schema dependencies and relationships.
+Step 3: Identify affected files and tables.
+Step 4: Explain your understanding and rationale clearly inside the "analysis" JSON field.
+Step 5: Only then generate the forward and rollback SQL migrations inside the "migrationSql" and "rollbackSql" JSON fields.
+
+PRIMARY OBJECTIVE:
+Understand the repository and schema, and establish relationships/impacts.
+SECONDARY OBJECTIVE:
+Generate the solution. Spend your reasoning budget explaining understanding first.
 
 OUTPUT FORMAT — respond with ONLY a JSON object, no markdown fences, no prose outside JSON:
 {
-  "analysis": "string — what the repo seems to do and what entities you derived",
+  "analysis": "string — detailed architectural analysis, conventions used, table dependencies, and explanation of the change",
   "migrationSql": "string — forward migration in target engine syntax",
   "rollbackSql": "string — rollback in target engine syntax",
   "affectedTables": ["array of table/collection names"],
@@ -50,6 +76,8 @@ OUTPUT FORMAT — respond with ONLY a JSON object, no markdown fences, no prose 
   "lockingWarnings": ["array of locking concerns"],
   "confidenceScore": 0.0
 }`;
+
+  return prompt;
 }
 
 export const Route = createFileRoute("/api/github/analyze")({
@@ -81,7 +109,24 @@ export const Route = createFileRoute("/api/github/analyze")({
           const dialectHint =
             parsed.data.dialectHint ??
             "PostgreSQL — gen_random_uuid(), jsonb, timestamptz, CREATE INDEX CONCURRENTLY.";
-          const systemPrompt = buildSystemPrompt(engineLabel, dialectHint);
+
+          const repoPayload = {
+            fullName: parsed.data.repoFullName,
+            branch: parsed.data.branch,
+            files: parsed.data.files,
+          };
+
+          const lastPrompt = parsed.data.extraPrompt || "Analyze the imported repository files and propose the database schema.";
+
+          // Run explicit pre-generation architecture analysis pass
+          const { architectureAnalysis } = await runArchitectureAnalysis(
+            model,
+            lastPrompt,
+            null, // no database schema cache context
+            repoPayload,
+          );
+
+          const systemPrompt = buildSystemPrompt(engineLabel, dialectHint, architectureAnalysis);
 
           const filesBlock = parsed.data.files
             .map(

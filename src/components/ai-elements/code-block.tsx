@@ -8,8 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, copyToClipboard } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
+import { toast } from "sonner";
 import type { ComponentProps, CSSProperties, HTMLAttributes } from "react";
 import {
   createContext,
@@ -450,12 +451,14 @@ export const CodeBlock = ({
 };
 
 export type CodeBlockCopyButtonProps = ComponentProps<typeof Button> & {
+  code?: string;
   onCopy?: () => void;
   onError?: (error: Error) => void;
   timeout?: number;
 };
 
 export const CodeBlockCopyButton = ({
+  code: propCode,
   onCopy,
   onError,
   timeout = 2000,
@@ -465,28 +468,28 @@ export const CodeBlockCopyButton = ({
 }: CodeBlockCopyButtonProps) => {
   const [isCopied, setIsCopied] = useState(false);
   const timeoutRef = useRef<number>(0);
-  const { code } = useContext(CodeBlockContext);
+  const context = useContext(CodeBlockContext);
+  const code = propCode ?? context?.code ?? "";
 
-  const copyToClipboard = useCallback(async () => {
-    if (typeof window === "undefined" || !navigator?.clipboard?.writeText) {
-      onError?.(new Error("Clipboard API not available"));
-      return;
-    }
-
+  const handleCopy = useCallback(async () => {
     try {
-      if (!isCopied) {
-        await navigator.clipboard.writeText(code);
+      const success = await copyToClipboard(code);
+      if (success) {
         setIsCopied(true);
+        toast.success("Copied to clipboard");
         onCopy?.();
         timeoutRef.current = window.setTimeout(
           () => setIsCopied(false),
           timeout
         );
+      } else {
+        throw new Error("Copy failed");
       }
     } catch (error) {
+      toast.error("Failed to copy code");
       onError?.(error as Error);
     }
-  }, [code, onCopy, onError, timeout, isCopied]);
+  }, [code, onCopy, onError, timeout]);
 
   useEffect(
     () => () => {
@@ -500,7 +503,7 @@ export const CodeBlockCopyButton = ({
   return (
     <Button
       className={cn("shrink-0", className)}
-      onClick={copyToClipboard}
+      onClick={handleCopy}
       size="icon"
       variant="ghost"
       {...props}

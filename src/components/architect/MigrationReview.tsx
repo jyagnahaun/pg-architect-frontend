@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AlertTriangle, Check, Copy, ShieldAlert, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
+import { copyToClipboard } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui.store";
 import { cn } from "@/lib/cn";
 import type { AIGenerationOutput } from "@/types/migration.types";
@@ -24,10 +25,14 @@ export function MigrationReview({ output, dbType = "postgresql" }: Props) {
   const copy = async (which: "migration" | "rollback"): Promise<void> => {
     const code = which === "migration" ? output.migrationSql : output.rollbackSql;
     try {
-      await navigator.clipboard.writeText(code);
-      setCopied(which);
-      toast.success(`${which === "migration" ? "Migration" : "Rollback"} ${scriptLabel} copied`);
-      setTimeout(() => setCopied((c) => (c === which ? null : c)), 1500);
+      const success = await copyToClipboard(code);
+      if (success) {
+        setCopied(which);
+        toast.success(`${which === "migration" ? "Migration" : "Rollback"} ${scriptLabel} copied`);
+        setTimeout(() => setCopied((c) => (c === which ? null : c)), 1500);
+      } else {
+        throw new Error("Copy failed");
+      }
     } catch {
       toast.error("Copy failed");
     }

@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useRef } from "react";
 import { Copy, Download, Play } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";
+import { copyToClipboard } from "@/lib/utils";
 
 interface MonacoModule {
   default: React.ComponentType<{
@@ -79,8 +80,12 @@ export function MonacoEditor({
 
   const handleCopy = useCallback(async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(valueRef.current);
-      toast.success("Copied to clipboard");
+      const success = await copyToClipboard(valueRef.current);
+      if (success) {
+        toast.success("Copied to clipboard");
+      } else {
+        throw new Error("Copy failed");
+      }
     } catch {
       toast.error("Copy failed");
     }

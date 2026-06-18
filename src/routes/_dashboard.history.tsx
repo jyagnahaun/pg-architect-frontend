@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useMigrationsStore } from "@/stores/migrations.store";
+import { copyToClipboard } from "@/lib/utils";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
 
@@ -24,10 +25,14 @@ function HistoryPage() {
   const copy = async (): Promise<void> => {
     if (!selected) return;
     try {
-      await navigator.clipboard.writeText(selected.output.migrationSql);
-      setCopied(true);
-      toast.success("Migration SQL copied");
-      setTimeout(() => setCopied(false), 1500);
+      const success = await copyToClipboard(selected.output.migrationSql);
+      if (success) {
+        setCopied(true);
+        toast.success("Migration SQL copied");
+        setTimeout(() => setCopied(false), 1500);
+      } else {
+        throw new Error("Copy failed");
+      }
     } catch {
       toast.error("Copy failed");
     }

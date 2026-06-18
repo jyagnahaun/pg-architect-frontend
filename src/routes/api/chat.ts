@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage } from "ai";
 import { z } from "zod";
 import { getAiModel } from "@/lib/ai-provider.server";
+import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
 
 interface ConnectionPayload {
   host: string;
@@ -32,7 +33,7 @@ function truncate(s: string, n: number): string {
   return s.length > n ? `${s.slice(0, n)}\n…[truncated ${s.length - n} chars]` : s;
 }
 
-function buildSystem(body: ChatBody): string {
+function buildSystem(body: ChatBody, architectureAnalysis?: string): string {
   const lines: string[] = [
     "You are SchemaPilot's Architect AI — a senior database migration engineer that lives inside a chat.",
     "You answer questions about the user's schema/repo AND, when asked for any schema change, follow the Architect workflow end-to-end in the same conversation.",
@@ -45,10 +46,38 @@ function buildSystem(body: ChatBody): string {
     "",
     "GENERAL RULES:",
     "- Be concise. Use markdown. Use fenced ```sql blocks when showing SQL inline outside of tool calls.",
-    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to read repo files.",
+    "- Prefer calling tools over guessing. Use `run_select` for live data questions, `search_repo` to read repo files, `describe_table` to get detailed table structures, and `grep_repo` to search inside collected repo files.",
     "- Never call `apply_sql` without first calling `propose_sql` in the same thread.",
     "- For non-PostgreSQL engines, `apply_sql` and `run_select` are unavailable — emit native SQL/DDL for the user to run manually.",
   ];
+
+  if (architectureAnalysis) {
+    lines.push(
+      "",
+      "--- ARCHITECTURAL ANALYSIS PASS RESULTS (AUTHORITATIVE) ---",
+      "You MUST base your response on this pre-generation analysis. Never skip these guidelines, affected/related tables, or risks:",
+      architectureAnalysis,
+      "-----------------------------------------------------------",
+    );
+  }
+
+  // Force Analysis Before Solution & Understanding as Primary Objective:
+  lines.push(
+    "",
+    "FORCE ANALYSIS BEFORE SOLUTION:",
+    "You are a software architect. NEVER generate code immediately without showing analysis first.",
+    "Follow these steps in your response:",
+    "Step 1: Analyze repository structure and existing patterns.",
+    "Step 2: Analyze schema dependencies and relationships.",
+    "Step 3: Identify affected files and tables.",
+    "Step 4: Explain your understanding and rationale clearly.",
+    "Step 5: Only then propose/generate code or call `propose_sql`.",
+    "",
+    "PRIMARY OBJECTIVE:",
+    "Understand the repository and schema, and establish relationships/impacts.",
+    "SECONDARY OBJECTIVE:",
+    "Generate the final solution/migration. Spend your reasoning budget explaining understanding first."
+  );
 
   if (body.connection) {
     lines.push(
@@ -60,15 +89,36 @@ function buildSystem(body: ChatBody): string {
   }
 
   if (body.schema) {
-    lines.push("", "LIVE SCHEMA SNAPSHOT (JSON, possibly truncated):");
-    lines.push(truncate(JSON.stringify(body.schema), 40000));
+    lines.push("", "LIVE SCHEMA SUMMARY:");
+    const schemaObj = body.schema as any;
+    lines.push(`Database: ${schemaObj.databaseName ?? "unknown"} (${schemaObj.tables?.length ?? 0} tables, ${schemaObj.views?.length ?? 0} views, ${schemaObj.materializedViews?.length ?? 0} materialized views)`);
+    if (schemaObj.tables && schemaObj.tables.length > 0) {
+      lines.push("Tables:");
+      schemaObj.tables.forEach((t: any) => {
+        const cols = t.columns ? t.columns.map((c: any) => `${c.name} (${c.dataType})`).join(", ") : "";
+        lines.push(`- Table "${t.name}" (${t.columns?.length ?? 0} columns: ${truncate(cols, 150)})`);
+      });
+    }
+    if (schemaObj.views && schemaObj.views.length > 0) {
+      lines.push("Views:");
+      schemaObj.views.forEach((v: any) => {
+        lines.push(`- View "${v.name}"`);
+      });
+    }
+    if (schemaObj.materializedViews && schemaObj.materializedViews.length > 0) {
+      lines.push("Materialized Views:");
+      schemaObj.materializedViews.forEach((mv: any) => {
+        lines.push(`- Materialized View "${mv.name}"`);
+      });
+    }
+    lines.push("\nUse the `describe_table` tool to retrieve detailed column properties, indexes, constraints, triggers, and RLS policies for specific tables/views.");
   }
 
   if (body.repo) {
     lines.push(
       "",
       `GITHUB REPO IN CONTEXT: ${body.repo.fullName}@${body.repo.branch} (${body.repo.files.length} files collected)`,
-      "Use the `search_repo` tool to read file contents. A short index follows:",
+      "Use the `search_repo` tool to read file contents and `grep_repo` to search inside collected repo files. A short index follows:",
       body.repo.files.map((f) => `- ${f.path} [${f.kind}]`).join("\n"),
     );
   }
@@ -96,6 +146,17 @@ export const Route = createFileRoute("/api/chat")({
         const conn = body.connection;
         const isPg = !!conn; // assume postgres for live queries; non-pg engines won't pass connection
 
+        const lastUserMsg = body.messages[body.messages.length - 1];
+        const promptText = lastUserMsg?.content || "";
+
+        // Run explicit pre-generation architecture analysis pass
+        const { architectureAnalysis } = await runArchitectureAnalysis(
+          model,
+          promptText,
+          body.schema,
+          body.repo,
+        );
+
         const tools = {
           search_repo: tool({
             description:
@@ -106,6 +167,70 @@ export const Route = createFileRoute("/api/chat")({
               if (!f) return { error: `File not found in collected set: ${path}` };
               return { path: f.path, content: truncate(f.content, 30000) };
             },
+          }),
+          describe_table: tool({
+            description: "Get the complete detailed schema definition for a specific table or view (including all columns, data types, indexes, constraints, triggers, and RLS policies) from the schema snapshot.",
+            inputSchema: z.object({
+              tableName: z.string().min(1).max(256),
+            }),
+            execute: async ({ tableName }) => {
+              if (!body.schema) return { error: "No schema snapshot available in context." };
+              const schemaObj = body.schema as any;
+              const tableNameLower = tableName.toLowerCase();
+              const table = schemaObj.tables?.find((t: any) => t.name.toLowerCase() === tableNameLower);
+              if (table) return { type: "table", definition: table };
+
+              const view = schemaObj.views?.find((v: any) => v.name.toLowerCase() === tableNameLower);
+              if (view) return { type: "view", definition: view };
+
+              const mview = schemaObj.materializedViews?.find((mv: any) => mv.name.toLowerCase() === tableNameLower);
+              if (mview) return { type: "materialized_view", definition: mview };
+
+              return { error: `Table/view "${tableName}" not found in schema snapshot.` };
+            }
+          }),
+          grep_repo: tool({
+            description: "Search for a query string across all collected repository files. Returns matching lines and paths.",
+            inputSchema: z.object({
+              query: z.string().min(1).max(256),
+              caseInsensitive: z.boolean().optional().default(true),
+            }),
+            execute: async ({ query, caseInsensitive }) => {
+              if (!body.repo || !body.repo.files) {
+                return { error: "No repository files available in context." };
+              }
+              const results: Array<{ path: string; matches: Array<{ line: number; text: string }> }> = [];
+              const searchStr = caseInsensitive ? query.toLowerCase() : query;
+
+              for (const file of body.repo.files) {
+                const lines = file.content.split("\n");
+                const fileMatches: Array<{ line: number; text: string }> = [];
+
+                for (let i = 0; i < lines.length; i++) {
+                  const lineText = lines[i];
+                  const matchText = caseInsensitive ? lineText.toLowerCase() : lineText;
+                  if (matchText.includes(searchStr)) {
+                    fileMatches.push({
+                      line: i + 1,
+                      text: lineText.trim().slice(0, 300),
+                    });
+                    if (fileMatches.length >= 20) {
+                      fileMatches.push({ line: -1, text: "... (more matches truncated)" });
+                      break;
+                    }
+                  }
+                }
+
+                if (fileMatches.length > 0) {
+                  results.push({ path: file.path, matches: fileMatches });
+                }
+                if (results.length >= 10) {
+                  break;
+                }
+              }
+
+              return { results, query };
+            }
           }),
           propose_sql: tool({
             description:
@@ -179,7 +304,7 @@ export const Route = createFileRoute("/api/chat")({
 
         const result = streamText({
           model,
-          system: buildSystem(body),
+          system: buildSystem(body, architectureAnalysis),
           messages: await convertToModelMessages(body.messages),
           tools,
           stopWhen: stepCountIs(50),
