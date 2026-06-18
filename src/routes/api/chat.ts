@@ -327,7 +327,7 @@ export const Route = createFileRoute("/api/chat")({
             const result = streamText({
               model,
               system: buildSystem(body, architectureAnalysis),
-              messages: convertToModelMessages(body.messages),
+              messages: modelMessages,
               tools,
               stopWhen: stepCountIs(50),
             });
