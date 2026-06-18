@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { toast } from "sonner";
-import { Database, GitBranch, MessageSquare, Trash2 } from "lucide-react";
+import { Database, GitBranch, MessageSquare, Settings2, Trash2 } from "lucide-react";
 
 import {
   Conversation,
@@ -34,6 +34,7 @@ import { MigrationReview } from "@/components/architect/MigrationReview";
 
 import { useConnectionStore } from "@/stores/connection.store";
 import { useChatThreadStore, type ContextSource } from "@/stores/chat-thread.store";
+import { useCustomConventionsStore } from "@/stores/custom-conventions.store";
 import { getEngine } from "@/lib/db-engines";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
 
@@ -74,6 +75,7 @@ function ChatPage() {
         api: "/api/chat",
         prepareSendMessagesRequest: ({ messages }) => {
           const settings = useAiSettingsStore.getState();
+          const conventions = useCustomConventionsStore.getState();
           return {
             body: {
               messages,
@@ -91,6 +93,15 @@ function ChatPage() {
                   : null,
               schema: includeSchema ? schema : null,
               repo: includeRepo ? repoScan : null,
+              customConventions: conventions.enabled
+                ? {
+                    enabled: conventions.enabled,
+                    pkType: conventions.pkType,
+                    namingPattern: conventions.namingPattern,
+                    requiredAuditColumns: conventions.requiredAuditColumns,
+                    rules: conventions.rules,
+                  }
+                : null,
             },
             headers: {
               "x-ai-provider": settings.provider,
