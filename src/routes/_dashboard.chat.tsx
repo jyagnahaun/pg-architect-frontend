@@ -214,6 +214,22 @@ function ChatPage() {
                   if (part.type === "text") {
                     return <MessageResponse key={i}>{part.text}</MessageResponse>;
                   }
+                  if (part.type === "data-analysis") {
+                    const data = (part as any).data as { text?: string } | undefined;
+                    return (
+                      <details
+                        key={i}
+                        className="mb-3 rounded-md border border-blue-500/30 bg-blue-500/5 text-xs"
+                      >
+                        <summary className="cursor-pointer px-3 py-2 text-blue-200 font-medium select-none">
+                          🧠 Understanding Report (pre-generation analysis)
+                        </summary>
+                        <pre className="px-3 pb-3 pt-1 whitespace-pre-wrap break-words text-[#c9d1d9]">
+                          {data?.text ?? ""}
+                        </pre>
+                      </details>
+                    );
+                  }
                   if (part.type?.startsWith("tool-") || part.type === "dynamic-tool") {
                     const tp = part as never as {
                       type: string;
