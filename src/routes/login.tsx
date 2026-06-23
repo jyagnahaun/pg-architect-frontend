@@ -1,10 +1,9 @@
 // src/routes/login.tsx
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Database } from "lucide-react";
+import { Database, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/login")({
@@ -18,12 +17,6 @@ export const Route = createFileRoute("/login")({
 });
 
 type Mode = "login" | "register";
-
-interface AuthResponse {
-  success: boolean;
-  error?: string;
-  data?: { id: string; email: string };
-}
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -61,7 +54,7 @@ function LoginPage() {
         }
         navigate({ to: "/connections" });
       } else {
-        const { data, error } = await signUp(email, password);
+        const { data: _data, error } = await signUp(email, password);
         if (error) {
           setError(error.message);
           return;
@@ -78,96 +71,119 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0a0c10] text-[#e6edf3] px-4">
-      <div className="w-full max-w-sm">
-        <div className="flex items-center gap-2 mb-8 justify-center">
-          <div className="h-9 w-9 rounded-md bg-gradient-to-br from-[#3b82f6] to-[#2563eb] flex items-center justify-center">
-            <Database className="h-4 w-4 text-white" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold">SchemaPilot</div>
-            <div className="text-[11px] text-[#8b949e]">PostgreSQL AI</div>
-          </div>
+    <div className="bolt-stage min-h-screen flex flex-col items-center justify-center px-4 text-[#e6edf3]">
+      {/* Brand */}
+      <div className="flex items-center gap-2 mb-10">
+        <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.5)]">
+          <Database className="h-4 w-4 text-white" />
         </div>
-
-        <div className="rounded-lg border border-white/8 bg-[#0d1117] p-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-lg font-semibold">
-              {mode === "login" ? "Sign in" : "Create account"}
-            </h1>
-            <div className="flex gap-1 rounded-md bg-[#0a0c10] border border-white/10 p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError(null);
-                  setInfo(null);
-                }}
-                className={`px-2.5 py-1 rounded ${mode === "login" ? "bg-white/10" : "text-[#8b949e]"}`}
-              >
-                Sign in
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("register");
-                  setError(null);
-                  setInfo(null);
-                }}
-                className={`px-2.5 py-1 rounded ${mode === "register" ? "bg-white/10" : "text-[#8b949e]"}`}
-              >
-                Register
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-[#8b949e] mt-1">
-            {mode === "login"
-              ? "Use your email and password to continue."
-              : "Create an account with email and a password (min. 8 characters)."}
-          </p>
-
-          <form onSubmit={onSubmit} className="mt-5 space-y-4" suppressHydrationWarning>
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs text-[#8b949e]">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="bg-[#0a0c10] border-white/10"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-xs text-[#8b949e]">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="bg-[#0a0c10] border-white/10"
-              />
-            </div>
-
-            {error && <div className="text-xs text-red-400">{error}</div>}
-            {info && <div className="text-xs text-emerald-400">{info}</div>}
-
-            <Button type="submit" disabled={submitting} className="w-full">
-              {submitting
-                ? mode === "login" ? "Signing in…" : "Creating account…"
-                : mode === "login" ? "Sign in" : "Create account"}
-            </Button>
-          </form>
+        <div className="font-display text-lg font-semibold tracking-tight">
+          Schema<span className="italic font-normal text-[#93c5fd]">Pilot</span>
         </div>
-
-        <p className="mt-4 text-center text-[11px] text-[#8b949e]">
-          Auth uses your local PostgreSQL <code>public.users</code> table via{" "}
-          <code>AUTH_DATABASE_URL</code>.
-        </p>
       </div>
+
+      {/* Hero headline */}
+      <h1 className="font-display text-center text-4xl sm:text-5xl font-semibold tracking-tight max-w-2xl">
+        What will you{" "}
+        <span className="italic font-normal bg-gradient-to-r from-[#93c5fd] to-[#3b82f6] bg-clip-text text-transparent">
+          ship
+        </span>{" "}
+        today?
+      </h1>
+      <p className="mt-3 text-sm text-[#8b949e] text-center max-w-md">
+        Sign in to design schemas, plan zero-downtime migrations, and chat with your database.
+      </p>
+
+      {/* Composer-style auth card */}
+      <div className="bolt-composer mt-8 w-full max-w-md p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="font-display text-sm font-semibold">
+            {mode === "login" ? "Sign in" : "Create account"}
+          </div>
+          <div className="flex gap-0.5 rounded-full bg-white/5 border border-white/10 p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setError(null);
+                setInfo(null);
+              }}
+              className={`px-3 py-1 rounded-full transition ${mode === "login" ? "bg-white/10 text-white" : "text-[#8b949e] hover:text-white"}`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setError(null);
+                setInfo(null);
+              }}
+              className={`px-3 py-1 rounded-full transition ${mode === "register" ? "bg-white/10 text-white" : "text-[#8b949e] hover:text-white"}`}
+            >
+              Register
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-3" suppressHydrationWarning>
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="text-[11px] uppercase tracking-wider text-[#8b949e]">
+              Email
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.com"
+              className="bg-black/40 border-white/10 rounded-xl h-10"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="password" className="text-[11px] uppercase tracking-wider text-[#8b949e]">
+              Password
+            </Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="bg-black/40 border-white/10 rounded-xl h-10"
+            />
+          </div>
+
+          {error && <div className="text-xs text-red-400">{error}</div>}
+          {info && <div className="text-xs text-emerald-400">{info}</div>}
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] text-[#8b949e]">
+              {mode === "register" ? "Min. 8 characters" : "Use your account credentials"}
+            </span>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#3b82f6] to-[#2563eb] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(59,130,246,0.45)] hover:shadow-[0_0_32px_rgba(59,130,246,0.65)] transition disabled:opacity-60"
+            >
+              {submitting
+                ? mode === "login"
+                  ? "Signing in…"
+                  : "Creating…"
+                : mode === "login"
+                  ? "Sign in"
+                  : "Create"}
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <p className="mt-6 text-[11px] text-[#8b949e]/70">
+        Secure auth via your local PostgreSQL <code className="text-[#93c5fd]">public.users</code> table.
+      </p>
     </div>
   );
 }
