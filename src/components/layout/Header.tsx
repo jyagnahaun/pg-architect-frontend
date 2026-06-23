@@ -55,20 +55,22 @@ export function Header() {
   };
 
   return (
-    <header className="h-14 shrink-0 border-b border-white/8 bg-[#0d1117] flex items-center justify-between px-6 z-30">
+    <header className="h-14 shrink-0 border-b border-white/[0.06] bg-[#0a0c10] flex items-center justify-between px-5 z-30">
       {/* Left: Branding & Page Details */}
       <div className="flex items-center gap-4">
         <Link to="/connections" className="flex items-center gap-2 hover:opacity-90 transition">
-          <div className="h-7 w-7 rounded bg-gradient-to-br from-[#3b82f6] to-[#2563eb] flex items-center justify-center">
+          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center shadow-[0_0_18px_rgba(59,130,246,0.45)]">
             <Database className="h-3.5 w-3.5 text-white" />
           </div>
-          <span className="text-sm font-semibold tracking-wide text-[#e6edf3]">SchemaPilot</span>
+          <span className="font-display text-sm font-semibold tracking-tight text-[#e6edf3]">
+            Schema<span className="italic font-normal text-[#93c5fd]">Pilot</span>
+          </span>
         </Link>
 
         {/* Dynamic Page Header */}
-        <div className="hidden sm:flex flex-col ml-4 pl-4 border-l border-white/8 min-w-0">
-          <h2 className="text-xs font-semibold text-[#e6edf3]">{activeRoute.title}</h2>
-          <p className="text-[10px] text-[#8b949e] truncate max-w-[320px] md:max-w-[480px]">
+        <div className="hidden sm:flex flex-col ml-3 pl-4 border-l border-white/[0.06] min-w-0">
+          <h2 className="font-display text-xs font-semibold text-[#e6edf3]">{activeRoute.title}</h2>
+          <p className="text-[10px] text-[#6e7681] truncate max-w-[320px] md:max-w-[480px]">
             {activeRoute.description}
           </p>
         </div>
