@@ -27,7 +27,7 @@ function DashboardLayout() {
       {/* Main Body */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 overflow-auto bg-[#0a0c10]">
+        <main className="flex-1 overflow-auto dashboard-stage">
           <Outlet />
         </main>
       </div>
