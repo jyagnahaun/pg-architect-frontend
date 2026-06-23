@@ -45,7 +45,7 @@ export const Route = createFileRoute("/_dashboard/chat")({
   component: ChatPage,
 });
 
-function ChatPage() {
+export function ChatPage() {
   const active = useConnectionStore((s) =>
     s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
   );
