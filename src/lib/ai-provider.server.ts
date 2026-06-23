@@ -9,28 +9,27 @@ export function getAiModel(request: Request) {
   const modelId = request.headers.get("x-ai-model") || "";
   const apiKey = request.headers.get("x-ai-api-key") || "";
 
-  // If no custom settings headers are passed, fall back to environment variables.
-  if (!provider && !modelId && !apiKey) {
+  // If no user-supplied API key, fall back to server env (Lovable Gateway preferred).
+  if (!apiKey) {
     const lovableKey = process.env.LOVABLE_API_KEY;
     if (lovableKey) {
       const gateway = createLovableAiGatewayProvider(lovableKey);
       return gateway("google/gemini-3-flash-preview");
     }
 
-    // Fall back to environment keys if available
     const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (geminiKey) {
       const google = createGoogleGenerativeAI({ apiKey: geminiKey });
-      return google("gemini-2.5-flash");
+      return google(modelId || "gemini-2.5-flash");
     }
 
     const openaiKey = process.env.OPENAI_API_KEY;
     if (openaiKey) {
       const openai = createOpenAI({ apiKey: openaiKey });
-      return openai("gpt-4o-mini");
+      return openai(modelId || "gpt-4o-mini");
     }
 
-    throw new Error("No AI Provider or API Key configured. Please visit settings to configure AI.");
+    throw new Error("No AI Provider or API Key configured. Please visit Settings → AI Configuration to add your API key.");
   }
 
   // Resolve custom provider configured by user
