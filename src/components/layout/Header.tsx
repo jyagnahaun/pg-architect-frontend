@@ -55,7 +55,7 @@ export function Header() {
   };
 
   return (
-    <header className="h-14 shrink-0 border-b border-white/[0.06] bg-[#0a0c10] flex items-center justify-between px-5 z-30">
+    <header className="h-14 shrink-0 bg-black flex items-center justify-between px-5 z-30">
       {/* Left: Branding & Page Details */}
       <div className="flex items-center gap-4">
         <Link to="/connections" className="flex items-center gap-2 hover:opacity-90 transition">
