@@ -363,13 +363,14 @@ function renderTab(
               </span>
             )}
           </div>
-          <div className="flex-1 overflow-auto min-h-0 relative scrollbar-thin">
+          <div className="flex-1 overflow-auto min-h-0 relative scrollbar-thin rounded-lg border border-white/5 bg-[#070a0f]">
             {schema ? (
               <InteractiveSchemaGraph schema={schema} proposal={proposal} />
             ) : (
               <div className="p-8 text-center text-xs text-[#8b949e]">Building schema map...</div>
             )}
           </div>
+
         </div>
       );
     case "time-machine":
@@ -617,127 +618,185 @@ function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; propos
   const [hoveredTable, setHoveredTable] = useState<string | null>(null);
   const affectedSet = new Set(proposal?.affectedTables ?? []);
 
-  // Classify tables
-  const col0: typeof schema.tables = [];
-  const col1: typeof schema.tables = [];
+  // Layout constants
+  const CARD_WIDTH = 240;
+  const HEADER_HEIGHT = 34;
+  const COLUMN_HEIGHT = 20;
+  const CARD_BOTTOM_PAD = 28; // room for "+ N columns" footer
+  const MAX_COLS_SHOWN = 6;
+  const NUM_COLS = 3;
+  const GAP_X = 60;
+  const GAP_Y = 28;
+  const PAD_X = 32;
+  const PAD_Y = 24;
 
+  // Order: tables with most FK connections in the middle column, leaves on outer columns
+  const connectionCount = new Map<string, number>();
   schema.tables.forEach((t) => {
-    const hasFK = t.columns.some((c) => c.isForeignKey);
-    if (hasFK) col1.push(t);
-    else col0.push(t);
+    t.columns.forEach((c) => {
+      if (c.isForeignKey && c.foreignKeyRef) {
+        connectionCount.set(t.name, (connectionCount.get(t.name) ?? 0) + 1);
+        connectionCount.set(c.foreignKeyRef.table, (connectionCount.get(c.foreignKeyRef.table) ?? 0) + 1);
+      }
+    });
+  });
+  const sortedTables = [...schema.tables].sort(
+    (a, b) => (connectionCount.get(b.name) ?? 0) - (connectionCount.get(a.name) ?? 0),
+  );
+
+  // Pack tables into NUM_COLS columns, shortest-first to balance heights
+  const cardHeight = (t: typeof schema.tables[number]) => {
+    const shown = Math.min(t.columns.length, MAX_COLS_SHOWN);
+    return HEADER_HEIGHT + shown * COLUMN_HEIGHT + CARD_BOTTOM_PAD;
+  };
+
+  const columns: Array<typeof schema.tables[number][]> = Array.from({ length: NUM_COLS }, () => []);
+  const colHeights = new Array<number>(NUM_COLS).fill(0);
+  sortedTables.forEach((t) => {
+    let target = 0;
+    for (let i = 1; i < NUM_COLS; i++) if (colHeights[i] < colHeights[target]) target = i;
+    columns[target].push(t);
+    colHeights[target] += cardHeight(t) + GAP_Y;
   });
 
-  // Self-balance columns
-  if (col0.length === 0 && col1.length > 0) {
-    col0.push(...col1.splice(0, Math.ceil(col1.length / 2)));
-  } else if (col1.length === 0 && col0.length > 0) {
-    col1.push(...col0.splice(Math.ceil(col0.length / 2)));
-  }
-
-  // Compute node rectangles
   const positions: Record<string, { x: number; y: number; w: number; h: number }> = {};
-  const CARD_WIDTH = 180;
-  const HEADER_HEIGHT = 28;
-  const COLUMN_HEIGHT = 16;
-  const MAX_COLS_SHOWN = 5;
-
-  let y0 = 20;
-  col0.forEach((t) => {
-    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
-    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
-    positions[t.name] = { x: 40, y: y0, w: CARD_WIDTH, h };
-    y0 += h + 20;
+  columns.forEach((colTables, colIdx) => {
+    let y = PAD_Y;
+    const x = PAD_X + colIdx * (CARD_WIDTH + GAP_X);
+    colTables.forEach((t) => {
+      const h = cardHeight(t);
+      positions[t.name] = { x, y, w: CARD_WIDTH, h };
+      y += h + GAP_Y;
+    });
   });
 
-  let y1 = 20;
-  col1.forEach((t) => {
-    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
-    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
-    positions[t.name] = { x: 420, y: y1, w: CARD_WIDTH, h };
-    y1 += h + 20;
-  });
+  const totalHeight = Math.max(...colHeights, 360) + PAD_Y;
+  const totalWidth = PAD_X * 2 + NUM_COLS * CARD_WIDTH + (NUM_COLS - 1) * GAP_X;
 
-  const totalHeight = Math.max(y0, y1, 320);
 
   // Compute relationship lines
-  const lines: Array<{ id: string; d: string; active: boolean }> = [];
-  
+  const lines: Array<{ id: string; d: string; active: boolean; affected: boolean }> = [];
+
   schema.tables.forEach((t) => {
     t.columns.forEach((c) => {
       if (c.isForeignKey && c.foreignKeyRef) {
         const srcPos = positions[t.name];
         const tgtPos = positions[c.foreignKeyRef.table];
-        
-        if (srcPos && tgtPos) {
-          const srcColIdx = t.columns.slice(0, MAX_COLS_SHOWN).findIndex((col) => col.name === c.name);
-          const tgtColIdx = schema.tables
+        if (!srcPos || !tgtPos) return;
+
+        const srcColIdx = t.columns.slice(0, MAX_COLS_SHOWN).findIndex((col) => col.name === c.name);
+        const tgtColIdx =
+          schema.tables
             .find((tbl) => tbl.name === c.foreignKeyRef!.table)
             ?.columns.slice(0, MAX_COLS_SHOWN)
             .findIndex((col) => col.name === c.foreignKeyRef!.column) ?? 0;
+        if (srcColIdx === -1) return;
+        const safeTgtIdx = tgtColIdx === -1 ? 0 : tgtColIdx;
 
-          if (srcColIdx !== -1 && tgtColIdx !== -1) {
-            const srcY = srcPos.y + HEADER_HEIGHT + srcColIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 5;
-            const tgtY = tgtPos.y + HEADER_HEIGHT + tgtColIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 5;
+        const srcY = srcPos.y + HEADER_HEIGHT + srcColIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 6;
+        const tgtY = tgtPos.y + HEADER_HEIGHT + safeTgtIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 6;
 
-            const isLeftToRight = srcPos.x < tgtPos.x;
-            const srcX = isLeftToRight ? srcPos.x + srcPos.w : srcPos.x;
-            const tgtX = isLeftToRight ? tgtPos.x : tgtPos.x + tgtPos.w;
+        let srcX: number;
+        let tgtX: number;
+        let cp1x: number;
+        let cp2x: number;
 
-            const dx = Math.abs(tgtX - srcX);
-            const cp1x = isLeftToRight ? srcX + dx * 0.4 : srcX - dx * 0.4;
-            const cp2x = isLeftToRight ? tgtX - dx * 0.4 : tgtX + dx * 0.4;
-
-            const isActive = hoveredTable === t.name || hoveredTable === c.foreignKeyRef.table;
-
-            lines.push({
-              id: `${t.name}.${c.name}->${c.foreignKeyRef.table}.${c.foreignKeyRef.column}`,
-              d: `M ${srcX} ${srcY} C ${cp1x} ${srcY}, ${cp2x} ${tgtY}, ${tgtX} ${tgtY}`,
-              active: isActive
-            });
-          }
+        if (srcPos.x === tgtPos.x) {
+          // Same column → loop around the right side
+          srcX = srcPos.x + srcPos.w;
+          tgtX = tgtPos.x + tgtPos.w;
+          const loop = 40;
+          cp1x = srcX + loop;
+          cp2x = tgtX + loop;
+        } else {
+          const isLeftToRight = srcPos.x < tgtPos.x;
+          srcX = isLeftToRight ? srcPos.x + srcPos.w : srcPos.x;
+          tgtX = isLeftToRight ? tgtPos.x : tgtPos.x + tgtPos.w;
+          const dx = Math.abs(tgtX - srcX);
+          cp1x = isLeftToRight ? srcX + dx * 0.45 : srcX - dx * 0.45;
+          cp2x = isLeftToRight ? tgtX - dx * 0.45 : tgtX + dx * 0.45;
         }
+
+        const isActive = hoveredTable === t.name || hoveredTable === c.foreignKeyRef.table;
+        const isAffected = affectedSet.has(t.name) || affectedSet.has(c.foreignKeyRef.table);
+
+        lines.push({
+          id: `${t.name}.${c.name}->${c.foreignKeyRef.table}.${c.foreignKeyRef.column}`,
+          d: `M ${srcX} ${srcY} C ${cp1x} ${srcY}, ${cp2x} ${tgtY}, ${tgtX} ${tgtY}`,
+          active: isActive,
+          affected: isAffected,
+        });
       }
     });
   });
 
   return (
-    <svg viewBox={`0 0 640 ${totalHeight}`} className="w-full select-none max-w-4xl mx-auto" style={{ height: totalHeight }}>
+    <svg
+      viewBox={`0 0 ${totalWidth} ${totalHeight}`}
+      className="w-full select-none"
+      style={{ minHeight: totalHeight, height: totalHeight }}
+    >
       <defs>
+        <pattern id="grid-bg" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1f2937" strokeOpacity="0.35" strokeWidth="0.5" />
+        </pattern>
         <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000000" floodOpacity="0.5" />
+          <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000000" floodOpacity="0.55" />
         </filter>
         <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feGaussianBlur stdDeviation="2.4" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <linearGradient id="header-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id="header-grad" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#1f2937" />
           <stop offset="100%" stopColor="#111827" />
         </linearGradient>
-        <linearGradient id="header-grad-affected" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#1e3a8a" />
-          <stop offset="100%" stopColor="#0f172a" />
+        <linearGradient id="header-grad-affected" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#064e3b" stopOpacity="0.4" />
         </linearGradient>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6" />
+        </marker>
       </defs>
 
+      {/* Background grid */}
+      <rect width={totalWidth} height={totalHeight} fill="url(#grid-bg)" />
+
+      {/* Legend */}
+      <g transform={`translate(${totalWidth - 220}, 12)`}>
+        <rect x={0} y={0} width={208} height={26} rx={6} fill="#0d1117" stroke="#1f2937" strokeOpacity="0.8" />
+        <g transform="translate(10, 17)" fontSize="9.5" fontFamily="ui-monospace, monospace">
+          <text x={0} y={0} fill="#fbbf24">PK</text>
+          <text x={26} y={0} fill="#8b949e">primary</text>
+          <text x={76} y={0} fill="#60a5fa">FK</text>
+          <text x={100} y={0} fill="#8b949e">foreign</text>
+          <circle cx={156} cy={-3} r={3} fill="#10b981" />
+          <text x={164} y={0} fill="#8b949e">affected</text>
+        </g>
+      </g>
+
+      {/* Relationship lines */}
       <g>
         {lines.map((l) => (
           <path
             key={l.id}
             d={l.d}
             fill="none"
-            stroke={l.active ? "#3b82f6" : "#4b5563"}
-            strokeWidth={l.active ? 2 : 1.2}
-            strokeOpacity={l.active ? 1 : 0.25}
+            stroke={l.active ? "#3b82f6" : l.affected ? "#10b981" : "#475569"}
+            strokeWidth={l.active ? 2 : l.affected ? 1.5 : 1.1}
+            strokeOpacity={l.active ? 1 : l.affected ? 0.85 : 0.35}
+            strokeLinecap="round"
             filter={l.active ? "url(#neon-glow)" : undefined}
             className="transition-all duration-200"
           />
         ))}
       </g>
 
+      {/* Table cards */}
       {schema.tables.map((t) => {
         const pos = positions[t.name];
         if (!pos) return null;
@@ -747,8 +806,11 @@ function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; propos
         const shownCols = t.columns.slice(0, MAX_COLS_SHOWN);
         const hasMore = t.columns.length > MAX_COLS_SHOWN;
 
-        const isConnected = hoveredTable && (isHovered || lines.some(l => l.active && l.id.includes(t.name)));
-        const opacityValue = hoveredTable && !isConnected ? 0.35 : 1;
+        const isConnected =
+          hoveredTable && (isHovered || lines.some((l) => l.active && l.id.includes(t.name)));
+        const opacityValue = hoveredTable && !isConnected ? 0.28 : 1;
+
+        const borderColor = isHovered ? "#3b82f6" : isAffected ? "#10b981" : "#2a3441";
 
         return (
           <g
@@ -759,98 +821,169 @@ function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; propos
             opacity={opacityValue}
             filter="url(#shadow)"
           >
+            {/* Card background */}
             <rect
               x={pos.x}
               y={pos.y}
               width={pos.w}
               height={pos.h}
-              rx={8}
-              fill="#0d1117"
-              stroke={isAffected ? "#10b981" : isHovered ? "#3b82f6" : "#374151"}
-              strokeWidth={isAffected || isHovered ? 1.5 : 1}
-              filter={isHovered ? "url(#neon-glow)" : undefined}
+              rx={10}
+              fill="#0b0f15"
+              stroke={borderColor}
+              strokeWidth={isHovered || isAffected ? 1.5 : 1}
             />
 
+            {/* Header */}
             <path
-              d={`M ${pos.x + 8} ${pos.y} h ${pos.w - 16} a 8 8 0 0 1 8 8 v ${HEADER_HEIGHT - 8} h -${pos.w} v -${HEADER_HEIGHT - 8} a 8 8 0 0 1 8 -8 z`}
+              d={`M ${pos.x} ${pos.y + HEADER_HEIGHT} v -${HEADER_HEIGHT - 10} a 10 10 0 0 1 10 -10 h ${pos.w - 20} a 10 10 0 0 1 10 10 v ${HEADER_HEIGHT - 10} z`}
               fill={isAffected ? "url(#header-grad-affected)" : "url(#header-grad)"}
             />
-            
+
+            {/* Affected indicator dot */}
+            {isAffected && <circle cx={pos.x + 12} cy={pos.y + HEADER_HEIGHT / 2} r={3.5} fill="#10b981" />}
+
+            {/* Table name */}
             <text
-              x={pos.x + 8}
-              y={pos.y + 18}
-              fill={isAffected ? "#93c5fd" : "#e6edf3"}
-              fontSize="10"
-              fontWeight="bold"
-              fontFamily="ui-monospace, monospace"
+              x={pos.x + (isAffected ? 24 : 12)}
+              y={pos.y + HEADER_HEIGHT / 2 + 4}
+              fill={isAffected ? "#d1fae5" : "#e6edf3"}
+              fontSize="12"
+              fontWeight="600"
+              fontFamily="ui-monospace, SFMono-Regular, monospace"
             >
-              {t.name.length > 22 ? `${t.name.slice(0, 20)}…` : t.name}
+              {t.name.length > 26 ? `${t.name.slice(0, 24)}…` : t.name}
             </text>
 
+            {/* Row count */}
             {t.rowCount !== null && (
-              <text
-                x={pos.x + pos.w - 8}
-                y={pos.y + 17}
-                textAnchor="end"
-                fill="#8b949e"
-                fontSize="8"
-                fontFamily="sans-serif"
-              >
-                {t.rowCount.toLocaleString()} r
-              </text>
+              <g>
+                <rect
+                  x={pos.x + pos.w - 52}
+                  y={pos.y + 8}
+                  width={42}
+                  height={HEADER_HEIGHT - 16}
+                  rx={4}
+                  fill="#0b0f15"
+                  stroke="#1f2937"
+                />
+                <text
+                  x={pos.x + pos.w - 31}
+                  y={pos.y + HEADER_HEIGHT / 2 + 3}
+                  textAnchor="middle"
+                  fill="#8b949e"
+                  fontSize="9"
+                  fontFamily="ui-monospace, monospace"
+                >
+                  {formatRowCount(t.rowCount)}
+                </text>
+              </g>
             )}
 
-            <line x1={pos.x} y1={pos.y + HEADER_HEIGHT} x2={pos.x + pos.w} y2={pos.y + HEADER_HEIGHT} stroke="#1f2937" strokeWidth={1} />
+            {/* Divider */}
+            <line
+              x1={pos.x}
+              y1={pos.y + HEADER_HEIGHT}
+              x2={pos.x + pos.w}
+              y2={pos.y + HEADER_HEIGHT}
+              stroke="#1f2937"
+              strokeWidth={1}
+            />
 
+            {/* Columns */}
             {shownCols.map((c, idx) => {
-              const colY = pos.y + HEADER_HEIGHT + idx * COLUMN_HEIGHT + 14;
+              const rowY = pos.y + HEADER_HEIGHT + idx * COLUMN_HEIGHT;
+              const textY = rowY + COLUMN_HEIGHT / 2 + 4;
+              const isPK = c.isPrimaryKey;
+              const isFK = c.isForeignKey;
+
               return (
                 <g key={c.name}>
-                  <text
-                    x={pos.x + 8}
-                    y={colY}
-                    fontSize="9.5"
-                    fill={c.isPrimaryKey ? "#fbbf24" : c.isForeignKey ? "#60a5fa" : "#8b949e"}
-                  >
-                    {c.isPrimaryKey ? "🔑" : c.isForeignKey ? "🔗" : "•"}
-                  </text>
+                  {/* Subtle row highlight on PK */}
+                  {isPK && (
+                    <rect
+                      x={pos.x + 1}
+                      y={rowY}
+                      width={pos.w - 2}
+                      height={COLUMN_HEIGHT}
+                      fill="#fbbf24"
+                      fillOpacity={0.04}
+                    />
+                  )}
 
+                  {/* Type chip */}
+                  <g>
+                    <rect
+                      x={pos.x + 10}
+                      y={rowY + 4}
+                      width={20}
+                      height={COLUMN_HEIGHT - 8}
+                      rx={3}
+                      fill={isPK ? "#422006" : isFK ? "#0c2545" : "#11161d"}
+                      stroke={isPK ? "#fbbf24" : isFK ? "#3b82f6" : "#1f2937"}
+                      strokeOpacity={0.6}
+                    />
+                    <text
+                      x={pos.x + 20}
+                      y={textY - 1}
+                      textAnchor="middle"
+                      fill={isPK ? "#fbbf24" : isFK ? "#60a5fa" : "#6b7280"}
+                      fontSize="7.5"
+                      fontWeight="700"
+                      fontFamily="ui-monospace, monospace"
+                    >
+                      {isPK ? "PK" : isFK ? "FK" : "•"}
+                    </text>
+                  </g>
+
+                  {/* Column name */}
                   <text
-                    x={pos.x + 20}
-                    y={colY}
-                    fill={c.isPrimaryKey ? "#e6edf3" : "#c9d1d9"}
-                    fontSize="9.5"
+                    x={pos.x + 38}
+                    y={textY}
+                    fill={isPK ? "#f9fafb" : isFK ? "#dbeafe" : "#c9d1d9"}
+                    fontSize="11"
                     fontFamily="ui-monospace, monospace"
-                    fontWeight={c.isPrimaryKey ? "bold" : "normal"}
+                    fontWeight={isPK ? "600" : "400"}
                   >
-                    {c.name.length > 15 ? `${c.name.slice(0, 14)}…` : c.name}
+                    {c.name.length > 18 ? `${c.name.slice(0, 16)}…` : c.name}
                   </text>
 
+                  {/* Data type */}
                   <text
-                    x={pos.x + pos.w - 8}
-                    y={colY}
+                    x={pos.x + pos.w - 10}
+                    y={textY}
                     textAnchor="end"
-                    fill="#8b949e"
-                    fontSize="8.5"
+                    fill="#6b7280"
+                    fontSize="10"
                     fontFamily="ui-monospace, monospace"
                   >
-                    {c.dataType.split("(")[0].toLowerCase()}
+                    {prettyType(c.dataType)}
                   </text>
                 </g>
               );
             })}
 
+            {/* More columns footer */}
             {hasMore && (
-              <text
-                x={pos.x + pos.w / 2}
-                y={pos.y + pos.h - 6}
-                textAnchor="middle"
-                fill="#8b949e"
-                fontSize="8.5"
-                fontFamily="sans-serif"
-              >
-                + {t.columns.length - MAX_COLS_SHOWN} columns
-              </text>
+              <g>
+                <line
+                  x1={pos.x + 12}
+                  y1={pos.y + pos.h - CARD_BOTTOM_PAD + 4}
+                  x2={pos.x + pos.w - 12}
+                  y2={pos.y + pos.h - CARD_BOTTOM_PAD + 4}
+                  stroke="#1f2937"
+                  strokeWidth={1}
+                />
+                <text
+                  x={pos.x + pos.w / 2}
+                  y={pos.y + pos.h - 9}
+                  textAnchor="middle"
+                  fill="#6b7280"
+                  fontSize="10"
+                  fontFamily="ui-monospace, monospace"
+                >
+                  +{t.columns.length - MAX_COLS_SHOWN} more
+                </text>
+              </g>
             )}
           </g>
         );
@@ -858,6 +991,24 @@ function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; propos
     </svg>
   );
 }
+
+function formatRowCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+function prettyType(t: string): string {
+  const base = t.split("(")[0].toLowerCase().trim();
+  const map: Record<string, string> = {
+    "character varying": "varchar",
+    "timestamp with time zone": "timestamptz",
+    "timestamp without time zone": "timestamp",
+    "double precision": "float8",
+  };
+  return map[base] ?? base;
+}
+
 
 function PerformanceTab({ data }: { data: any }) {
   if (!data) {
