@@ -363,13 +363,14 @@ function renderTab(
               </span>
             )}
           </div>
-          <div className="flex-1 overflow-auto min-h-0 relative scrollbar-thin">
+          <div className="flex-1 overflow-auto min-h-0 relative scrollbar-thin rounded-lg border border-white/5 bg-[#070a0f]">
             {schema ? (
               <InteractiveSchemaGraph schema={schema} proposal={proposal} />
             ) : (
               <div className="p-8 text-center text-xs text-[#8b949e]">Building schema map...</div>
             )}
           </div>
+
         </div>
       );
     case "time-machine":
