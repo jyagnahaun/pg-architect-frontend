@@ -22,13 +22,14 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  BundledLanguage,
-  BundledTheme,
-  HighlighterGeneric,
-  ThemedToken,
-} from "shiki";
-import { createHighlighter } from "shiki";
+type BundledLanguage = string;
+type ThemedToken = {
+  bgColor?: string;
+  color?: string;
+  content: string;
+  fontStyle?: number;
+  htmlStyle?: CSSProperties;
+};
 
 // Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
 // oxlint-disable-next-line eslint(no-bitwise)
