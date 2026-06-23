@@ -6,6 +6,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { toast } from "sonner";
 import { Database, GitBranch, MessageSquare, Settings2, Trash2 } from "lucide-react";
 import { motion, LayoutGroup } from "framer-motion";
+import authStore from "../store/authStore";
 
 
 import {
@@ -109,6 +110,7 @@ export function ChatPage() {
               "x-ai-provider": settings.provider,
               "x-ai-model": settings.model,
               "x-ai-api-key": settings.apiKey,
+              "Authorization": `Bearer ${authStore.getAuthToken()}`,
             },
           };
         },
@@ -116,10 +118,15 @@ export function ChatPage() {
     [active, schema, includeSchema, includeRepo, repoScan],
   );
 
+  const syncChat = useChatThreadStore((s) => s.syncMessages);
+
   const { messages, sendMessage, status, addToolResult, setMessages } = useChat({
     id: "schemapilot-shared-thread",
     messages: stored,
     transport,
+    onFinish: () => {
+      void syncChat();
+    },
     onError: (err) => toast.error("Chat error", { description: err.message }),
   });
 
