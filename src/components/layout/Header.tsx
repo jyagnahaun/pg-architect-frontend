@@ -69,7 +69,7 @@ export function Header() {
 
         {/* Dynamic Page Header */}
         <div className="hidden sm:flex flex-col ml-3 pl-4 border-l border-white/[0.06] min-w-0">
-          <h2 className="font-display text-xs font-semibold text-[#e6edf3]">{activeRoute.title}</h2>
+          <h2 className="page-title text-[13px] leading-tight">{activeRoute.title}</h2>
           <p className="text-[10px] text-[#6e7681] truncate max-w-[320px] md:max-w-[480px]">
             {activeRoute.description}
           </p>

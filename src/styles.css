@@ -119,16 +119,46 @@
 
 @layer components {
   .glass-card {
-    background: rgba(13, 17, 23, 0.6);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(22, 27, 34, 0.55), rgba(13, 17, 23, 0.65));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(147, 197, 253, 0.12);
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 1px rgba(59, 130, 246, 0.06),
+      0 16px 48px -20px rgba(59, 130, 246, 0.28),
+      0 0 60px -30px rgba(147, 197, 253, 0.35);
   }
   .glass-panel {
     background: rgba(22, 27, 34, 0.7);
     backdrop-filter: blur(16px);
     border: 1px solid var(--color-border-subtle);
+  }
+
+  /* Ambient bolt backdrop applied to the dashboard main area */
+  .dashboard-stage {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse 70% 50% at 85% 0%, rgba(59, 130, 246, 0.10), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 10% 100%, rgba(147, 197, 253, 0.07), transparent 65%),
+      #0a0c10;
+  }
+  .dashboard-stage::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.35), transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--color-text-primary);
   }
   .text-muted {
     color: var(--color-text-muted);
