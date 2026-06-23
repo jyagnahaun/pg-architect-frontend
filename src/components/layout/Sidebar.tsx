@@ -6,7 +6,8 @@ import { useConnectionStore } from "@/stores/connection.store";
 const NAV = [
   { to: "/connections", label: "Connections", icon: Database },
   { to: "/schema", label: "Schema", icon: Table2 },
-  { to: "/chat", label: "Architect AI", icon: Sparkles },
+  { to: "/architect", label: "Architect AI", icon: Sparkles },
+  { to: "/chat", label: "Chat", icon: Sparkles },
   { to: "/github", label: "GitHub Import", icon: GitBranch },
   { to: "/history", label: "History", icon: History },
   { to: "/settings", label: "AI Configuration", icon: Settings },
