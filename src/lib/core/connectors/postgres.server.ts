@@ -23,7 +23,7 @@ export function createPostgresConnector(opts: {
     mode,
 
     async getSchema(): Promise<DbSchema> {
-      return withClient(cs, (client) => extractSchema(client));
+      return extractSchema(cs);
     },
 
     async explain(sql: string): Promise<ExplainResult> {
