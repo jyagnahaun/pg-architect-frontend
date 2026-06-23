@@ -617,47 +617,61 @@ function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; propos
   const [hoveredTable, setHoveredTable] = useState<string | null>(null);
   const affectedSet = new Set(proposal?.affectedTables ?? []);
 
-  // Classify tables
-  const col0: typeof schema.tables = [];
-  const col1: typeof schema.tables = [];
+  // Layout constants
+  const CARD_WIDTH = 240;
+  const HEADER_HEIGHT = 34;
+  const COLUMN_HEIGHT = 20;
+  const CARD_BOTTOM_PAD = 28; // room for "+ N columns" footer
+  const MAX_COLS_SHOWN = 6;
+  const NUM_COLS = 3;
+  const GAP_X = 60;
+  const GAP_Y = 28;
+  const PAD_X = 32;
+  const PAD_Y = 24;
 
+  // Order: tables with most FK connections in the middle column, leaves on outer columns
+  const connectionCount = new Map<string, number>();
   schema.tables.forEach((t) => {
-    const hasFK = t.columns.some((c) => c.isForeignKey);
-    if (hasFK) col1.push(t);
-    else col0.push(t);
+    t.columns.forEach((c) => {
+      if (c.isForeignKey && c.foreignKeyRef) {
+        connectionCount.set(t.name, (connectionCount.get(t.name) ?? 0) + 1);
+        connectionCount.set(c.foreignKeyRef.table, (connectionCount.get(c.foreignKeyRef.table) ?? 0) + 1);
+      }
+    });
+  });
+  const sortedTables = [...schema.tables].sort(
+    (a, b) => (connectionCount.get(b.name) ?? 0) - (connectionCount.get(a.name) ?? 0),
+  );
+
+  // Pack tables into NUM_COLS columns, shortest-first to balance heights
+  const cardHeight = (t: typeof schema.tables[number]) => {
+    const shown = Math.min(t.columns.length, MAX_COLS_SHOWN);
+    return HEADER_HEIGHT + shown * COLUMN_HEIGHT + CARD_BOTTOM_PAD;
+  };
+
+  const columns: Array<typeof schema.tables[number][]> = Array.from({ length: NUM_COLS }, () => []);
+  const colHeights = new Array<number>(NUM_COLS).fill(0);
+  sortedTables.forEach((t) => {
+    let target = 0;
+    for (let i = 1; i < NUM_COLS; i++) if (colHeights[i] < colHeights[target]) target = i;
+    columns[target].push(t);
+    colHeights[target] += cardHeight(t) + GAP_Y;
   });
 
-  // Self-balance columns
-  if (col0.length === 0 && col1.length > 0) {
-    col0.push(...col1.splice(0, Math.ceil(col1.length / 2)));
-  } else if (col1.length === 0 && col0.length > 0) {
-    col1.push(...col0.splice(Math.ceil(col0.length / 2)));
-  }
-
-  // Compute node rectangles
   const positions: Record<string, { x: number; y: number; w: number; h: number }> = {};
-  const CARD_WIDTH = 180;
-  const HEADER_HEIGHT = 28;
-  const COLUMN_HEIGHT = 16;
-  const MAX_COLS_SHOWN = 5;
-
-  let y0 = 20;
-  col0.forEach((t) => {
-    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
-    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
-    positions[t.name] = { x: 40, y: y0, w: CARD_WIDTH, h };
-    y0 += h + 20;
+  columns.forEach((colTables, colIdx) => {
+    let y = PAD_Y;
+    const x = PAD_X + colIdx * (CARD_WIDTH + GAP_X);
+    colTables.forEach((t) => {
+      const h = cardHeight(t);
+      positions[t.name] = { x, y, w: CARD_WIDTH, h };
+      y += h + GAP_Y;
+    });
   });
 
-  let y1 = 20;
-  col1.forEach((t) => {
-    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
-    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
-    positions[t.name] = { x: 420, y: y1, w: CARD_WIDTH, h };
-    y1 += h + 20;
-  });
+  const totalHeight = Math.max(...colHeights, 360) + PAD_Y;
+  const totalWidth = PAD_X * 2 + NUM_COLS * CARD_WIDTH + (NUM_COLS - 1) * GAP_X;
 
-  const totalHeight = Math.max(y0, y1, 320);
 
   // Compute relationship lines
   const lines: Array<{ id: string; d: string; active: boolean }> = [];
