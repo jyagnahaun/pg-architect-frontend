@@ -19,7 +19,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="w-60 shrink-0 border-r border-white/[0.06] bg-[#0a0c10] flex flex-col justify-between">
+    <aside className="w-60 shrink-0 bg-black flex flex-col justify-between">
       <div className="flex flex-col">
         <div className="px-4 pt-5 pb-3">
           <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] px-2">
