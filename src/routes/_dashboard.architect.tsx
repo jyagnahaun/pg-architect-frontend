@@ -46,12 +46,12 @@ type TabKey =
   | "auditor";
 
 const TABS: { key: TabKey; label: string; icon: typeof Zap }[] = [
-  { key: "simulator", label: "Migration Simulator", icon: Zap },
-  { key: "time-machine", label: "Database Time Machine", icon: History },
-  { key: "query-intel", label: "Production Query Intelligence", icon: Activity },
-  { key: "drift", label: "Schema Drift Analysis", icon: GitCompare },
-  { key: "impact", label: "Impact Mapping", icon: Network },
-  { key: "auditor", label: "AI Database Auditor", icon: ShieldCheck },
+  { key: "simulator", label: "Risk Analysis", icon: Zap },
+  { key: "time-machine", label: "History", icon: History },
+  { key: "query-intel", label: "Performance", icon: Activity },
+  { key: "drift", label: "Drift Detection", icon: GitCompare },
+  { key: "impact", label: "Impact Analysis", icon: Network },
+  { key: "auditor", label: "Architecture Audit", icon: ShieldCheck },
 ];
 
 function ArchitectWorkspace() {
@@ -92,45 +92,45 @@ function ArchitectWorkspace() {
 
       {/* Right: Workspace */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <div className="px-8 pt-6 pb-3 flex items-center justify-between">
+        <div className="px-8 pt-6 pb-3 flex items-center justify-between gap-3">
           <div>
             <h1 className="page-title text-2xl md:text-3xl">Architect Workspace</h1>
             <p className="text-xs text-[#8b949e] mt-1">
-              Chat-driven migrations — generate, simulate, audit, and ship in one place.
+              Insights generated from your latest migration — risk, history, performance, drift, impact, and architecture.
             </p>
           </div>
-          {!chatOpen && (
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/10 text-[#8b949e] hover:text-[#e6edf3] hover:border-white/20 transition"
-            >
-              <Bot className="h-3.5 w-3.5" />
-              Show AI Architect
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setChatOpen((v) => !v)}
+            className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/10 text-[#8b949e] hover:text-[#e6edf3] hover:border-white/20 transition shrink-0"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            {chatOpen ? "Hide AI Architect" : "Show AI Architect"}
+          </button>
         </div>
 
         <div className="flex-1 min-h-0 overflow-auto px-6 pb-8 space-y-4">
-          {/* SQL editor */}
-          <section className="glass-card p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="h-4 w-4 text-[#3b82f6]" />
-                Generated Migration
+          {/* SQL editor — only when chat is hidden (chat already shows it) */}
+          {!chatOpen && (
+            <section className="glass-card p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Sparkles className="h-4 w-4 text-[#3b82f6]" />
+                  Generated Migration
+                </div>
+                <div className="text-[10px] text-[#6e7681] uppercase tracking-wider font-semibold">
+                  proposed · awaiting approval
+                </div>
               </div>
-              <div className="text-[10px] text-[#6e7681] uppercase tracking-wider font-semibold">
-                proposed · awaiting approval
-              </div>
-            </div>
-            <MonacoEditor
-              value={sql}
-              onChange={setSql}
-              language="sql"
-              height="200px"
-              filename="2025_rename_customer_name.sql"
-            />
-          </section>
+              <MonacoEditor
+                value={sql}
+                onChange={setSql}
+                language="sql"
+                height="200px"
+                filename="2025_rename_customer_name.sql"
+              />
+            </section>
+          )}
 
           {/* Tabs */}
           <nav className="flex items-center gap-1 overflow-x-auto border-b border-white/8 pb-px">
