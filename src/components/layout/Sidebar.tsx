@@ -1,7 +1,6 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Database, Table2, History, Settings, GitBranch, Sparkles } from "lucide-react";
-import { cn } from "@/lib/cn";
 import { useConnectionStore } from "@/stores/connection.store";
 
 const NAV = [
@@ -20,13 +19,14 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="w-60 shrink-0 border-r border-white/8 bg-[#0d1117] flex flex-col justify-between">
+    <aside className="w-60 shrink-0 border-r border-white/[0.06] bg-[#0a0c10] flex flex-col justify-between">
       <div className="flex flex-col">
-        {/* Navigation list */}
-        <div className="px-5 py-4 border-b border-white/8">
-          <div className="text-[10px] uppercase font-bold tracking-wider text-[#8b949e]">Menu</div>
+        <div className="px-4 pt-5 pb-3">
+          <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] px-2">
+            Workspace
+          </div>
         </div>
-        <nav className="px-2 py-4 space-y-1">
+        <nav className="px-2 space-y-0.5">
           {NAV.map((item) => {
             const Icon = item.icon;
             const isActive = pathname.startsWith(item.to);
@@ -34,34 +34,39 @@ export function Sidebar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition",
-                  isActive
-                    ? "bg-[#161b22] text-[#e6edf3]"
-                    : "text-[#8b949e] hover:bg-[#161b22] hover:text-[#e6edf3]",
-                )}
+                className="bolt-nav-item"
+                data-active={isActive ? "true" : "false"}
               >
-                <Icon className="h-4 w-4" />
-                {item.label}
+                <Icon className="h-[15px] w-[15px] opacity-80" />
+                <span className="font-medium">{item.label}</span>
               </Link>
             );
           })}
         </nav>
       </div>
 
-      {/* Active Connection panel */}
-      <div className="border-t border-white/8 p-4 bg-[#0d1117]">
-        <div className="text-[10px] uppercase font-bold tracking-wider text-[#8b949e] mb-2">
-          Active Database
-        </div>
-        {active ? (
-          <div className="text-xs rounded bg-[#161b22] p-2.5 border border-white/5 space-y-0.5">
-            <div className="font-semibold text-[#e6edf3] truncate">{active.label}</div>
-            <div className="text-[#8b949e] truncate font-mono text-[10px]">{active.database}</div>
+      {/* Active Connection card */}
+      <div className="p-3">
+        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+          <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] mb-2">
+            Active Database
           </div>
-        ) : (
-          <div className="text-xs text-[#8b949e] italic">None selected</div>
-        )}
+          {active ? (
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+                <div className="font-display text-[13px] font-semibold text-[#e6edf3] truncate">
+                  {active.label}
+                </div>
+              </div>
+              <div className="text-[#6e7681] truncate font-mono text-[10px] pl-3">
+                {active.database}
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs text-[#6e7681] italic">No connection</div>
+          )}
+        </div>
       </div>
     </aside>
   );
