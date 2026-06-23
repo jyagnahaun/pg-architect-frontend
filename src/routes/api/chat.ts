@@ -597,6 +597,10 @@ export const Route = createFileRoute("/api/chat")({
         const modelMessages = await convertToModelMessages(body.messages);
         const stream = createUIMessageStream({
           originalMessages: body.messages,
+          onError: (error) => {
+            console.error("[api/chat] stream error:", error);
+            return error instanceof Error ? error.message : String(error);
+          },
           execute: ({ writer }) => {
             // Surface the pre-generation Understanding Report as a visible part.
             writer.write({
