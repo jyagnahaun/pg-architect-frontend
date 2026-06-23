@@ -25,6 +25,7 @@ import { ChatPage } from "./_dashboard.chat";
 import { useChatThreadStore } from "@/stores/chat-thread.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import type { AIGenerationOutput } from "@/types/migration.types";
+import type { DbSchema } from "@/types/database.types";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AI — SchemaPilot" }] }),
