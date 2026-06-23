@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
+import { ChatPage } from "./_dashboard.chat";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AI — SchemaPilot" }] }),
@@ -60,26 +61,57 @@ function ArchitectWorkspace() {
 
   return (
     <div className="flex h-full min-h-0 w-full">
-      {/* Workspace */}
+      {/* Left: chat-driven migration assistant */}
+      <aside
+        className={cn(
+          "border-r border-white/8 flex flex-col min-h-0 transition-all duration-300 overflow-hidden",
+          chatOpen ? "w-[44%] min-w-[380px]" : "w-0 min-w-0",
+        )}
+      >
+        {chatOpen && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="px-6 pt-5 pb-2 flex items-center justify-between border-b border-white/8">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#e6edf3]">
+                <Bot className="h-4 w-4 text-[#3b82f6]" /> AI Architect
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="text-[#8b949e] hover:text-[#e6edf3]"
+                aria-label="Hide chat"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 [&>div]:max-w-none [&>div]:px-0">
+              <ChatPage />
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* Right: Workspace */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <div className="px-8 pt-6 pb-3 flex items-center justify-between">
           <div>
             <h1 className="page-title text-2xl md:text-3xl">Architect Workspace</h1>
             <p className="text-xs text-[#8b949e] mt-1">
-              Generate, simulate, audit, and ship schema changes — all in one place.
+              Chat-driven migrations — generate, simulate, audit, and ship in one place.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setChatOpen((o) => !o)}
-            className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/10 text-[#8b949e] hover:text-[#e6edf3] hover:border-white/20 transition"
-          >
-            <Bot className="h-3.5 w-3.5" />
-            {chatOpen ? "Hide" : "Show"} AI Architect
-          </button>
+          {!chatOpen && (
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/10 text-[#8b949e] hover:text-[#e6edf3] hover:border-white/20 transition"
+            >
+              <Bot className="h-3.5 w-3.5" />
+              Show AI Architect
+            </button>
+          )}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-auto px-8 pb-8 space-y-4">
+        <div className="flex-1 min-h-0 overflow-auto px-6 pb-8 space-y-4">
           {/* SQL editor */}
           <section className="glass-card p-4">
             <div className="flex items-center justify-between mb-3">
@@ -95,7 +127,7 @@ function ArchitectWorkspace() {
               value={sql}
               onChange={setSql}
               language="sql"
-              height="220px"
+              height="200px"
               filename="2025_rename_customer_name.sql"
             />
           </section>
@@ -125,15 +157,12 @@ function ArchitectWorkspace() {
           </nav>
 
           {/* Tab content + architecture graph */}
-          <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
+          <div className="grid grid-cols-1 2xl:grid-cols-[1fr_320px] gap-4">
             <div>{renderTab(tab)}</div>
             <ArchitectureGraph />
           </div>
         </div>
       </div>
-
-      {/* Floating AI chat panel */}
-      {chatOpen && <FloatingChat onClose={() => setChatOpen(false)} />}
     </div>
   );
 }
