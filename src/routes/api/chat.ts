@@ -176,6 +176,22 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Invalid body", { status: 400 });
         }
 
+        const authHeader = request.headers.get("authorization");
+        const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : authHeader;
+        let userId: string | null = null;
+        if (token) {
+          try {
+            const payloadPart = token.split(".")[1];
+            if (payloadPart) {
+              const decodedPayload = Buffer.from(payloadPart, "base64").toString("utf-8");
+              const parsedPayload = JSON.parse(decodedPayload);
+              userId = parsedPayload.userId;
+            }
+          } catch (e) {
+            console.error("Token decoding failed in chat API:", e);
+          }
+        }
+
         let model;
         try {
           model = getAiModel(request);
@@ -452,7 +468,57 @@ export const Route = createFileRoute("/api/chat")({
                 })
               ).optional(),
             }),
-            execute: async (input) => ({ ...input, status: "proposed" as const }),
+            execute: async (input) => {
+              if (userId && conn) {
+                try {
+                  const { withClient } = await import("@/lib/pg-pool.server");
+                  const dbUrl = process.env.DATABASE_URL || process.env.AUTH_DATABASE_URL;
+                  if (dbUrl) {
+                    const connId = await withClient(dbUrl, async (dbClient) => {
+                      const res = await dbClient.query(
+                        "SELECT id FROM db_connections WHERE user_id = $1 AND host = $2 AND port = $3 AND database_name = $4 LIMIT 1",
+                        [userId, conn.host, conn.port, conn.database]
+                      );
+                      return res.rows[0]?.id || null;
+                    });
+
+                    if (connId) {
+                      const name = `Migration for ${input.affectedTables?.join(", ") || "schema updates"}`;
+                      const aiOutput = {
+                        affectedTables: input.affectedTables || [],
+                        potentialRisks: input.potentialRisks || [],
+                        lockingWarnings: input.lockingWarnings || [],
+                        confidenceScore: input.confidenceScore || 0,
+                        conventionsDetected: input.conventionsDetected || [],
+                        createdDetails: input.createdDetails || []
+                      };
+
+                      await withClient(dbUrl, async (dbClient) => {
+                        await dbClient.query(
+                          `INSERT INTO migrations 
+                           (user_id, db_connection_id, name, description, status, type, generated_sql_up, generated_sql_down, ai_output_json) 
+                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                          [
+                            userId,
+                            connId,
+                            name,
+                            input.rationale || "",
+                            "pending",
+                            "forward",
+                            input.migrationSql,
+                            input.rollbackSql || null,
+                            JSON.stringify(aiOutput)
+                          ]
+                        );
+                      });
+                    }
+                  }
+                } catch (dbErr) {
+                  console.error("Failed to automatically save migration proposal to database:", dbErr);
+                }
+              }
+              return { ...input, status: "proposed" as const };
+            },
           }),
           run_select: tool({
             description:
@@ -488,13 +554,32 @@ export const Route = createFileRoute("/api/chat")({
             execute: async ({ sql }) => {
               if (!isPg || !conn) return { error: "No active PostgreSQL connection." };
               try {
-                const { buildConnectionString, createPgClient } = await import("@/lib/pg-pool.server");
+                const { buildConnectionString, createPgClient, withClient } = await import("@/lib/pg-pool.server");
                 const cs = buildConnectionString(conn);
                 const client = await createPgClient({ connectionString: cs, statementTimeoutMs: 60_000 });
                 try {
                   await client.query("BEGIN");
                   await client.query(sql);
                   await client.query("COMMIT");
+
+                  if (userId) {
+                    const dbUrl = process.env.DATABASE_URL || process.env.AUTH_DATABASE_URL;
+                    if (dbUrl) {
+                      try {
+                        await withClient(dbUrl, async (dbClient) => {
+                          await dbClient.query(
+                            `UPDATE migrations 
+                             SET status = 'applied', applied_at = NOW(), applied_by_user_id = $1, updated_at = NOW() 
+                             WHERE user_id = $1 AND generated_sql_up = $2 AND status = 'pending'`,
+                            [userId, sql]
+                          );
+                        });
+                      } catch (dbErr) {
+                        console.error("Failed to update migration status in DB:", dbErr);
+                      }
+                    }
+                  }
+
                   return { status: "applied" as const };
                 } catch (err) {
                   try { await client.query("ROLLBACK"); } catch { /* ignore */ }
@@ -512,6 +597,10 @@ export const Route = createFileRoute("/api/chat")({
         const modelMessages = await convertToModelMessages(body.messages);
         const stream = createUIMessageStream({
           originalMessages: body.messages,
+          onError: (error) => {
+            console.error("[api/chat] stream error:", error);
+            return error instanceof Error ? error.message : String(error);
+          },
           execute: ({ writer }) => {
             // Surface the pre-generation Understanding Report as a visible part.
             writer.write({

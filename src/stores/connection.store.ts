@@ -2,9 +2,9 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { nanoid } from "nanoid";
 import type { DbSchema } from "@/types/database.types";
 import type { DbEngineId } from "@/lib/db-engines";
+import apiClient from "@/types/apiClient";
 
 export interface ConnectionEntry {
   id: string;
@@ -56,38 +56,70 @@ interface ConnectionState {
   activeConnectionId: string | null;
   schemaCache: Record<string, DbSchema>;
   syncStatus: Record<string, SyncStatus>;
-  addConnection: (entry: Omit<ConnectionEntry, "id">) => string;
-  removeConnection: (id: string) => void;
+  initialize: () => Promise<void>;
+  addConnection: (entry: Omit<ConnectionEntry, "id">) => Promise<string>;
+  removeConnection: (id: string) => Promise<void>;
   setActive: (id: string) => void;
   upsertSchema: (connectionId: string, schema: DbSchema) => void;
   setSyncStatus: (connectionId: string, status: SyncStatus) => void;
-  updateConnection: (id: string, patch: Partial<ConnectionEntry>) => void;
+  updateConnection: (id: string, patch: Partial<ConnectionEntry>) => Promise<void>;
 }
 
 export const useConnectionStore = create<ConnectionState>()(
   persist(
-    immer((set) => ({
+    immer((set, get) => ({
       connections: [],
       activeConnectionId: null,
       schemaCache: {},
       syncStatus: {},
-      addConnection: (entry) => {
-        const id = nanoid();
-        set((state) => {
-          state.connections.push({ ...entry, id });
-          if (!state.activeConnectionId) state.activeConnectionId = id;
-        });
-        return id;
-      },
-      removeConnection: (id) => {
-        set((state) => {
-          state.connections = state.connections.filter((c) => c.id !== id);
-          delete state.schemaCache[id];
-          delete state.syncStatus[id];
-          if (state.activeConnectionId === id) {
-            state.activeConnectionId = state.connections[0]?.id ?? null;
+      initialize: async () => {
+        try {
+          const res = await apiClient.get("/connections");
+          if (res.data?.success) {
+            set((state) => {
+              state.connections = res.data.data;
+              // Set active connection if none is selected
+              if (res.data.data.length > 0 && !state.activeConnectionId) {
+                state.activeConnectionId = res.data.data[0].id;
+              }
+            });
           }
-        });
+        } catch (err) {
+          console.error("Failed to fetch connections from backend:", err);
+        }
+      },
+      addConnection: async (entry) => {
+        try {
+          const res = await apiClient.post("/connections", entry);
+          if (res.data?.success) {
+            const saved = res.data.data;
+            set((state) => {
+              state.connections.push(saved);
+              if (!state.activeConnectionId) state.activeConnectionId = saved.id;
+            });
+            return saved.id;
+          }
+        } catch (err) {
+          console.error("Failed to save connection to backend:", err);
+        }
+        return "";
+      },
+      removeConnection: async (id) => {
+        try {
+          const res = await apiClient.delete(`/connections/${id}`);
+          if (res.data?.success) {
+            set((state) => {
+              state.connections = state.connections.filter((c) => c.id !== id);
+              delete state.schemaCache[id];
+              delete state.syncStatus[id];
+              if (state.activeConnectionId === id) {
+                state.activeConnectionId = state.connections[0]?.id ?? null;
+              }
+            });
+          }
+        } catch (err) {
+          console.error("Failed to delete connection on backend:", err);
+        }
       },
       setActive: (id) => {
         set((state) => {
@@ -106,18 +138,28 @@ export const useConnectionStore = create<ConnectionState>()(
           state.syncStatus[connectionId] = status;
         });
       },
-      updateConnection: (id, patch) => {
-        set((state) => {
-          const conn = state.connections.find((c) => c.id === id);
-          if (conn) Object.assign(conn, patch);
-        });
+      updateConnection: async (id, patch) => {
+        try {
+          const existing = get().connections.find((c) => c.id === id);
+          if (!existing) return;
+
+          const updated = { ...existing, ...patch };
+          const res = await apiClient.put(`/connections/${id}`, updated);
+          if (res.data?.success) {
+            set((state) => {
+              const conn = state.connections.find((c) => c.id === id);
+              if (conn) Object.assign(conn, res.data.data);
+            });
+          }
+        } catch (err) {
+          console.error("Failed to update connection on backend:", err);
+        }
       },
     })),
     {
       name: "db-architect-connections",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        connections: state.connections,
         activeConnectionId: state.activeConnectionId,
         schemaCache: state.schemaCache,
       }),

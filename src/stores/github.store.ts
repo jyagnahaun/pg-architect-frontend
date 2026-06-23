@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { AIGenerationOutput } from "@/types/migration.types";
+import apiClient from "@/types/apiClient";
 
 export interface GithubRepo {
   id: number;
@@ -32,10 +33,12 @@ interface GithubState {
   scan: ScanResult | null;
   proposal: ProposalOutput | null;
   extraPrompt: string;
+  dbRepoId: string | null; // Database linked repo ID
+  initialize: () => Promise<void>;
   setAuth: (token: string, user: { login: string; avatar_url: string }) => void;
   setSelectedRepo: (repo: GithubRepo | null) => void;
-  setSelectedRepos: (repos: GithubRepo[]) => void;
-  setScan: (scan: ScanResult | null) => void;
+  setSelectedRepos: (repos: GithubRepo[]) => Promise<void>;
+  setScan: (scan: ScanResult | null) => Promise<void>;
   setProposal: (proposal: ProposalOutput | null) => void;
   setExtraPrompt: (prompt: string) => void;
   signOut: () => void;
@@ -43,7 +46,7 @@ interface GithubState {
 
 export const useGithubStore = create<GithubState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       token: null,
       user: null,
       selectedRepo: null,
@@ -51,17 +54,86 @@ export const useGithubStore = create<GithubState>()(
       scan: null,
       proposal: null,
       extraPrompt: "",
+      dbRepoId: null,
+      initialize: async () => {
+        const token = get().token;
+        const selected = get().selectedRepo;
+        if (!token || !selected) return;
+
+        try {
+          // Verify if this repo is linked in the database
+          const res = await apiClient.get("/github/repos");
+          if (res.data?.success) {
+            const found = res.data.data.find(
+              (r: any) => r.owner === selected.full_name.split("/")[0] && r.name === selected.name
+            );
+            if (found) {
+              set({ dbRepoId: found.id });
+            }
+          }
+        } catch (err) {
+          console.error("Failed to initialize github repo state:", err);
+        }
+      },
       setAuth: (token, user) => set({ token, user }),
-      setSelectedRepo: (repo) => set({ selectedRepo: repo }),
-      setSelectedRepos: (selectedRepos) => set({ selectedRepos }),
-      setScan: (scan) => set({ scan }),
+      setSelectedRepo: (repo) => {
+        set({ selectedRepo: repo });
+        if (repo) {
+          // Link this repo to the database
+          const token = get().token;
+          if (token) {
+            const [owner, name] = repo.full_name.split("/");
+            apiClient.post("/github/repos", {
+              owner,
+              name,
+              accessToken: token,
+              installationId: 0
+            }).then((res) => {
+              if (res.data?.success) {
+                set({ dbRepoId: res.data.data.id });
+              }
+            }).catch((err) => console.error("Failed to link repo to DB:", err));
+          }
+        } else {
+          set({ dbRepoId: null });
+        }
+      },
+      setSelectedRepos: async (selectedRepos) => {
+        set({ selectedRepos });
+      },
+      setScan: async (scan) => {
+        set({ scan });
+        const dbRepoId = get().dbRepoId;
+        if (dbRepoId && scan) {
+          try {
+            // Save scan results to backend database
+            await apiClient.post(`/github/repos/${dbRepoId}/scans`, {
+              repo_graph: scan,
+              schema_graph: { branch: scan.branch, fileCount: scan.fileCount },
+              analysis_result: { topLevel: scan.topLevel }
+            });
+          } catch (err) {
+            console.error("Failed to save repo scan result in database:", err);
+          }
+        }
+      },
       setProposal: (proposal) => set({ proposal }),
       setExtraPrompt: (extraPrompt) => set({ extraPrompt }),
-      signOut: () => set({ token: null, user: null, selectedRepo: null, selectedRepos: [], scan: null, proposal: null, extraPrompt: "" }),
+      signOut: () => set({ token: null, user: null, selectedRepo: null, selectedRepos: [], scan: null, proposal: null, extraPrompt: "", dbRepoId: null }),
     }),
     {
       name: "schemapilot-github",
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        token: state.token,
+        user: state.user,
+        selectedRepo: state.selectedRepo,
+        selectedRepos: state.selectedRepos,
+        scan: state.scan,
+        proposal: state.proposal,
+        extraPrompt: state.extraPrompt,
+        dbRepoId: state.dbRepoId,
+      }),
     },
   ),
 );
