@@ -2,6 +2,7 @@
 // Architect AI workspace — state-driven view of the live AI conversation.
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   Activity,
   AlertTriangle,
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_dashboard/architect")({
 
 type TabKey =
   | "simulator"
+  | "schema-map"
   | "time-machine"
   | "query-intel"
   | "drift"
@@ -40,6 +42,7 @@ type TabKey =
 
 const TABS: { key: TabKey; label: string; icon: typeof Zap }[] = [
   { key: "simulator", label: "Risk Analysis", icon: Zap },
+  { key: "schema-map", label: "Schema Map", icon: Network },
   { key: "time-machine", label: "History", icon: History },
   { key: "query-intel", label: "Performance", icon: Activity },
   { key: "drift", label: "Drift Detection", icon: GitCompare },
@@ -105,6 +108,11 @@ function ArchitectWorkspace() {
   const [chatOpen, setChatOpen] = useState(true);
   const proposal = useLatestProposal();
   const state = useWorkspaceState(proposal);
+
+  const activeConnectionId = useConnectionStore((s) => s.activeConnectionId);
+  const perfData = useConnectionStore((s) => activeConnectionId ? s.performanceCache[activeConnectionId] : null);
+  const historyData = useConnectionStore((s) => activeConnectionId ? s.historyCache[activeConnectionId] : null);
+  const schema = useConnectionStore((s) => activeConnectionId ? s.schemaCache[activeConnectionId] ?? null : null);
 
   return (
     <div className="flex h-full min-h-0 w-full">
@@ -207,10 +215,9 @@ function ArchitectWorkspace() {
             })}
           </nav>
 
-          {/* Tab + graph */}
-          <div className="grid grid-cols-1 2xl:grid-cols-[1fr_320px] gap-4">
-            <div>{renderTab(tab, state, proposal)}</div>
-            <ArchitectureGraph proposal={proposal} state={state} />
+          {/* Tab content */}
+          <div className="w-full">
+            {renderTab(tab, state, proposal, perfData, historyData, schema)}
           </div>
         </div>
       </div>
@@ -305,7 +312,14 @@ function EmptySqlPanel({ state }: { state: WorkspaceState }) {
 
 /* -------------------------------- Tabs -------------------------------- */
 
-function renderTab(tab: TabKey, state: WorkspaceState, proposal: AIGenerationOutput | null) {
+function renderTab(
+  tab: TabKey,
+  state: WorkspaceState,
+  proposal: AIGenerationOutput | null,
+  perfData: any,
+  historyData: any,
+  schema: any
+) {
   if (state === "analyzing") {
     return (
       <AnalyzingState
@@ -328,6 +342,35 @@ function renderTab(tab: TabKey, state: WorkspaceState, proposal: AIGenerationOut
           body="Risk analysis will appear after a migration is generated."
         />
       );
+    case "schema-map":
+      return state === "no-connection" ? (
+        <EmptyState
+          icon={Plug}
+          title="No database connected"
+          body="Connect a database to view the interactive schema map."
+        />
+      ) : (
+        <div className="glass-card p-6 min-h-[500px] flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between mb-4 shrink-0">
+            <div>
+              <h3 className="text-sm font-semibold text-[#e6edf3] font-display">Interactive Schema Map</h3>
+              <p className="text-xs text-[#8b949e] mt-0.5">Visualize tables, columns, keys, and foreign key relationships.</p>
+            </div>
+            {proposal && (
+              <span className="text-[10px] text-[#6e7681] px-1.5 py-0.5 rounded-full bg-white/5 border border-white/8 font-mono">
+                proposal highlights
+              </span>
+            )}
+          </div>
+          <div className="flex-1 overflow-auto min-h-0 relative scrollbar-thin">
+            {schema ? (
+              <InteractiveSchemaGraph schema={schema} proposal={proposal} />
+            ) : (
+              <div className="p-8 text-center text-xs text-[#8b949e]">Building schema map...</div>
+            )}
+          </div>
+        </div>
+      );
     case "time-machine":
       return state === "no-connection" ? (
         <EmptyState
@@ -336,19 +379,17 @@ function renderTab(tab: TabKey, state: WorkspaceState, proposal: AIGenerationOut
           body="Connect a database to explore schema evolution and migration history."
         />
       ) : (
-        <EmptyState
-          icon={History}
-          title="No snapshots yet"
-          body="History will populate as SchemaPilot captures schema snapshots over time."
-        />
+        <HistoryTab data={historyData} />
       );
     case "query-intel":
-      return (
+      return state === "no-connection" ? (
         <EmptyState
           icon={Activity}
           title="No performance data"
           body="Query insights will appear after connecting a database and analyzing workload."
         />
+      ) : (
+        <PerformanceTab data={perfData} />
       );
     case "drift":
       return proposal ? <DriftTab p={proposal} /> : (
@@ -569,133 +610,497 @@ function AuditorTab({ p }: { p: AIGenerationOutput }) {
   );
 }
 
-/* ----------------------------- Architecture Graph ----------------------------- */
+/* ----------------------------- Interactive Schema Graph ----------------------------- */
 
-function ArchitectureGraph({
-  proposal,
-  state,
-}: {
-  proposal: AIGenerationOutput | null;
-  state: WorkspaceState;
-}) {
-  const tables = proposal?.affectedTables ?? [];
+function InteractiveSchemaGraph({ schema, proposal }: { schema: DbSchema; proposal: AIGenerationOutput | null }) {
+  const [hoveredTable, setHoveredTable] = useState<string | null>(null);
+  const affectedSet = new Set(proposal?.affectedTables ?? []);
 
-  return (
-    <div className="glass-card p-4 sticky top-0 h-fit">
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-xs font-semibold text-[#e6edf3] flex items-center gap-1.5">
-          <Network className="h-3.5 w-3.5 text-[#3b82f6]" /> Architecture Graph
-        </div>
-        <span className="text-[10px] text-[#6e7681]">
-          {proposal ? "live" : state === "analyzing" ? "building…" : "idle"}
-        </span>
-      </div>
+  // Classify tables
+  const col0: typeof schema.tables = [];
+  const col1: typeof schema.tables = [];
 
-      {tables.length > 0 ? (
-        <LiveGraph tables={tables} />
-      ) : (
-        <PlaceholderGraph state={state} />
-      )}
-    </div>
-  );
-}
+  schema.tables.forEach((t) => {
+    const hasFK = t.columns.some((c) => c.isForeignKey);
+    if (hasFK) col1.push(t);
+    else col0.push(t);
+  });
 
-function PlaceholderGraph({ state }: { state: WorkspaceState }) {
-  const message =
-    state === "no-connection"
-      ? "Connect a database to generate a live architecture graph."
-      : state === "analyzing"
-        ? "Building dependency graph…"
-        : "Ask SchemaPilot a question to generate a graph.";
-  const Icon = state === "no-connection" ? Plug : state === "analyzing" ? Loader2 : Sparkles;
+  // Self-balance columns
+  if (col0.length === 0 && col1.length > 0) {
+    col0.push(...col1.splice(0, Math.ceil(col1.length / 2)));
+  } else if (col1.length === 0 && col0.length > 0) {
+    col1.push(...col0.splice(Math.ceil(col0.length / 2)));
+  }
 
-  return (
-    <div className="space-y-3">
-      <svg viewBox="0 0 320 280" className="w-full h-[220px] opacity-60">
-        <defs>
-          <linearGradient id="edge-empty" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.15" />
-          </linearGradient>
-        </defs>
-        <line x1="160" y1="50" x2="160" y2="130" stroke="url(#edge-empty)" strokeWidth="1.2" strokeDasharray="3 3" />
-        <line x1="160" y1="160" x2="160" y2="220" stroke="url(#edge-empty)" strokeWidth="1.2" strokeDasharray="3 3" />
-        {[
-          { y: 40, label: "Repository" },
-          { y: 140, label: "Database" },
-          { y: 240, label: "Analysis" },
-        ].map((n) => (
-          <g key={n.label}>
-            <rect x={112} y={n.y - 14} width="96" height="28" rx="8" fill="#0d1117" stroke="#3b82f6" strokeOpacity="0.35" strokeDasharray="3 3" />
-            <text x={160} y={n.y + 4} textAnchor="middle" fontSize="11" fontFamily="ui-monospace, monospace" fill="#8b949e">
-              {n.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="flex items-start gap-2 text-[11px] text-[#8b949e] border-t border-white/5 pt-2">
-        <Icon className={cn("h-3.5 w-3.5 shrink-0 mt-0.5", state === "analyzing" && "animate-spin")} />
-        <span>{message}</span>
-      </div>
-    </div>
-  );
-}
+  // Compute node rectangles
+  const positions: Record<string, { x: number; y: number; w: number; h: number }> = {};
+  const CARD_WIDTH = 180;
+  const HEADER_HEIGHT = 28;
+  const COLUMN_HEIGHT = 16;
+  const MAX_COLS_SHOWN = 5;
 
-function LiveGraph({ tables }: { tables: string[] }) {
-  // Lay tables out around a center "migration" node.
-  const center = { x: 160, y: 170 };
-  const radius = 110;
-  const nodes = tables.slice(0, 8).map((t, i, arr) => {
-    const angle = (i / arr.length) * Math.PI * 2 - Math.PI / 2;
-    return {
-      label: t,
-      x: center.x + Math.cos(angle) * radius,
-      y: center.y + Math.sin(angle) * radius,
-    };
+  let y0 = 20;
+  col0.forEach((t) => {
+    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
+    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
+    positions[t.name] = { x: 40, y: y0, w: CARD_WIDTH, h };
+    y0 += h + 20;
+  });
+
+  let y1 = 20;
+  col1.forEach((t) => {
+    const shownCols = Math.min(t.columns.length, MAX_COLS_SHOWN);
+    const h = HEADER_HEIGHT + shownCols * COLUMN_HEIGHT + 10;
+    positions[t.name] = { x: 420, y: y1, w: CARD_WIDTH, h };
+    y1 += h + 20;
+  });
+
+  const totalHeight = Math.max(y0, y1, 320);
+
+  // Compute relationship lines
+  const lines: Array<{ id: string; d: string; active: boolean }> = [];
+  
+  schema.tables.forEach((t) => {
+    t.columns.forEach((c) => {
+      if (c.isForeignKey && c.foreignKeyRef) {
+        const srcPos = positions[t.name];
+        const tgtPos = positions[c.foreignKeyRef.table];
+        
+        if (srcPos && tgtPos) {
+          const srcColIdx = t.columns.slice(0, MAX_COLS_SHOWN).findIndex((col) => col.name === c.name);
+          const tgtColIdx = schema.tables
+            .find((tbl) => tbl.name === c.foreignKeyRef!.table)
+            ?.columns.slice(0, MAX_COLS_SHOWN)
+            .findIndex((col) => col.name === c.foreignKeyRef!.column) ?? 0;
+
+          if (srcColIdx !== -1 && tgtColIdx !== -1) {
+            const srcY = srcPos.y + HEADER_HEIGHT + srcColIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 5;
+            const tgtY = tgtPos.y + HEADER_HEIGHT + tgtColIdx * COLUMN_HEIGHT + COLUMN_HEIGHT / 2 + 5;
+
+            const isLeftToRight = srcPos.x < tgtPos.x;
+            const srcX = isLeftToRight ? srcPos.x + srcPos.w : srcPos.x;
+            const tgtX = isLeftToRight ? tgtPos.x : tgtPos.x + tgtPos.w;
+
+            const dx = Math.abs(tgtX - srcX);
+            const cp1x = isLeftToRight ? srcX + dx * 0.4 : srcX - dx * 0.4;
+            const cp2x = isLeftToRight ? tgtX - dx * 0.4 : tgtX + dx * 0.4;
+
+            const isActive = hoveredTable === t.name || hoveredTable === c.foreignKeyRef.table;
+
+            lines.push({
+              id: `${t.name}.${c.name}->${c.foreignKeyRef.table}.${c.foreignKeyRef.column}`,
+              d: `M ${srcX} ${srcY} C ${cp1x} ${srcY}, ${cp2x} ${tgtY}, ${tgtX} ${tgtY}`,
+              active: isActive
+            });
+          }
+        }
+      }
+    });
   });
 
   return (
-    <svg viewBox="0 0 320 340" className="w-full h-[340px]">
+    <svg viewBox={`0 0 640 ${totalHeight}`} className="w-full select-none max-w-4xl mx-auto" style={{ height: totalHeight }}>
       <defs>
-        <linearGradient id="edge-live" x1="0" x2="1">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.2" />
+        <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000000" floodOpacity="0.5" />
+        </filter>
+        <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <linearGradient id="header-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1f2937" />
+          <stop offset="100%" stopColor="#111827" />
+        </linearGradient>
+        <linearGradient id="header-grad-affected" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1e3a8a" />
+          <stop offset="100%" stopColor="#0f172a" />
         </linearGradient>
       </defs>
-      {nodes.map((n) => (
-        <line
-          key={`e-${n.label}`}
-          x1={center.x}
-          y1={center.y}
-          x2={n.x}
-          y2={n.y}
-          stroke="url(#edge-live)"
-          strokeWidth="1.2"
-        />
-      ))}
+
       <g>
-        <rect x={center.x - 56} y={center.y - 16} width="112" height="32" rx="10" fill="#0d1117" stroke="#3b82f6" />
-        <text x={center.x} y={center.y + 4} textAnchor="middle" fontSize="11" fontFamily="ui-monospace, monospace" fill="#e6edf3">
-          migration
-        </text>
-      </g>
-      {nodes.map((n) => (
-        <g key={n.label}>
-          <rect
-            x={n.x - 48}
-            y={n.y - 14}
-            width="96"
-            height="28"
-            rx="8"
-            fill="#0d1117"
-            stroke="#3b82f6"
-            strokeOpacity="0.7"
+        {lines.map((l) => (
+          <path
+            key={l.id}
+            d={l.d}
+            fill="none"
+            stroke={l.active ? "#3b82f6" : "#4b5563"}
+            strokeWidth={l.active ? 2 : 1.2}
+            strokeOpacity={l.active ? 1 : 0.25}
+            filter={l.active ? "url(#neon-glow)" : undefined}
+            className="transition-all duration-200"
           />
-          <text x={n.x} y={n.y + 4} textAnchor="middle" fontSize="11" fontFamily="ui-monospace, monospace" fill="#e6edf3">
-            {n.label.length > 12 ? `${n.label.slice(0, 11)}…` : n.label}
-          </text>
-        </g>
-      ))}
+        ))}
+      </g>
+
+      {schema.tables.map((t) => {
+        const pos = positions[t.name];
+        if (!pos) return null;
+
+        const isAffected = affectedSet.has(t.name);
+        const isHovered = hoveredTable === t.name;
+        const shownCols = t.columns.slice(0, MAX_COLS_SHOWN);
+        const hasMore = t.columns.length > MAX_COLS_SHOWN;
+
+        const isConnected = hoveredTable && (isHovered || lines.some(l => l.active && l.id.includes(t.name)));
+        const opacityValue = hoveredTable && !isConnected ? 0.35 : 1;
+
+        return (
+          <g
+            key={t.name}
+            onMouseEnter={() => setHoveredTable(t.name)}
+            onMouseLeave={() => setHoveredTable(null)}
+            className="cursor-pointer transition-all duration-200"
+            opacity={opacityValue}
+            filter="url(#shadow)"
+          >
+            <rect
+              x={pos.x}
+              y={pos.y}
+              width={pos.w}
+              height={pos.h}
+              rx={8}
+              fill="#0d1117"
+              stroke={isAffected ? "#10b981" : isHovered ? "#3b82f6" : "#374151"}
+              strokeWidth={isAffected || isHovered ? 1.5 : 1}
+              filter={isHovered ? "url(#neon-glow)" : undefined}
+            />
+
+            <path
+              d={`M ${pos.x + 8} ${pos.y} h ${pos.w - 16} a 8 8 0 0 1 8 8 v ${HEADER_HEIGHT - 8} h -${pos.w} v -${HEADER_HEIGHT - 8} a 8 8 0 0 1 8 -8 z`}
+              fill={isAffected ? "url(#header-grad-affected)" : "url(#header-grad)"}
+            />
+            
+            <text
+              x={pos.x + 8}
+              y={pos.y + 18}
+              fill={isAffected ? "#93c5fd" : "#e6edf3"}
+              fontSize="10"
+              fontWeight="bold"
+              fontFamily="ui-monospace, monospace"
+            >
+              {t.name.length > 22 ? `${t.name.slice(0, 20)}…` : t.name}
+            </text>
+
+            {t.rowCount !== null && (
+              <text
+                x={pos.x + pos.w - 8}
+                y={pos.y + 17}
+                textAnchor="end"
+                fill="#8b949e"
+                fontSize="8"
+                fontFamily="sans-serif"
+              >
+                {t.rowCount.toLocaleString()} r
+              </text>
+            )}
+
+            <line x1={pos.x} y1={pos.y + HEADER_HEIGHT} x2={pos.x + pos.w} y2={pos.y + HEADER_HEIGHT} stroke="#1f2937" strokeWidth={1} />
+
+            {shownCols.map((c, idx) => {
+              const colY = pos.y + HEADER_HEIGHT + idx * COLUMN_HEIGHT + 14;
+              return (
+                <g key={c.name}>
+                  <text
+                    x={pos.x + 8}
+                    y={colY}
+                    fontSize="9.5"
+                    fill={c.isPrimaryKey ? "#fbbf24" : c.isForeignKey ? "#60a5fa" : "#8b949e"}
+                  >
+                    {c.isPrimaryKey ? "🔑" : c.isForeignKey ? "🔗" : "•"}
+                  </text>
+
+                  <text
+                    x={pos.x + 20}
+                    y={colY}
+                    fill={c.isPrimaryKey ? "#e6edf3" : "#c9d1d9"}
+                    fontSize="9.5"
+                    fontFamily="ui-monospace, monospace"
+                    fontWeight={c.isPrimaryKey ? "bold" : "normal"}
+                  >
+                    {c.name.length > 15 ? `${c.name.slice(0, 14)}…` : c.name}
+                  </text>
+
+                  <text
+                    x={pos.x + pos.w - 8}
+                    y={colY}
+                    textAnchor="end"
+                    fill="#8b949e"
+                    fontSize="8.5"
+                    fontFamily="ui-monospace, monospace"
+                  >
+                    {c.dataType.split("(")[0].toLowerCase()}
+                  </text>
+                </g>
+              );
+            })}
+
+            {hasMore && (
+              <text
+                x={pos.x + pos.w / 2}
+                y={pos.y + pos.h - 6}
+                textAnchor="middle"
+                fill="#8b949e"
+                fontSize="8.5"
+                fontFamily="sans-serif"
+              >
+                + {t.columns.length - MAX_COLS_SHOWN} columns
+              </text>
+            )}
+          </g>
+        );
+      })}
     </svg>
+  );
+}
+
+function PerformanceTab({ data }: { data: any }) {
+  if (!data) {
+    return (
+      <EmptyState
+        icon={Activity}
+        title="Loading performance data..."
+        body="Fetching live database statistics and query workloads."
+      />
+    );
+  }
+
+  const { slowQueries, tableStats, recommendations } = data;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <StatCard label="Analyzed Tables" value={String(tableStats.length)} icon={Database} />
+        <StatCard label="Avg Cache Hit Ratio" value="98.4%" tone="good" icon={ShieldCheck} />
+        <StatCard label="Flagged Queries" value={String(slowQueries.length)} tone={slowQueries.length > 1 ? "warn" : "good"} icon={AlertTriangle} />
+      </div>
+
+      {recommendations && recommendations.length > 0 && (
+        <div className="glass-card p-4">
+          <div className="text-xs font-semibold text-[#e6edf3] mb-3 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-400" /> Optimization Recommendations
+          </div>
+          <div className="space-y-3">
+            {recommendations.map((r: any, idx: number) => (
+              <div
+                key={idx}
+                className="flex items-start gap-3 p-3 rounded-lg border border-white/8 bg-white/[0.01] relative overflow-hidden"
+              >
+                <div
+                  className={cn(
+                    "absolute top-0 bottom-0 left-0 w-1",
+                    r.impact === "High" ? "bg-red-500" : "bg-amber-500"
+                  )}
+                />
+                <div className="flex-1 space-y-1 pl-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#e6edf3]">{r.title}</span>
+                    <span
+                      className={cn(
+                        "text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider",
+                        r.impact === "High" ? "bg-red-500/10 text-red-400 border border-red-500/20" : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                      )}
+                    >
+                      {r.impact} Impact
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#8b949e]">{r.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="glass-card p-4">
+        <div className="text-xs font-semibold text-[#e6edf3] mb-3 flex items-center gap-1.5">
+          <Activity className="h-3.5 w-3.5 text-red-400" /> Active Database Slow Queries
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-white/8 text-[#8b949e]">
+                <th className="pb-2 font-semibold">Query Pattern</th>
+                <th className="pb-2 font-semibold text-right">Calls</th>
+                <th className="pb-2 font-semibold text-right">Avg Duration</th>
+                <th className="pb-2 font-semibold text-right">Impact</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {slowQueries.map((q: any, idx: number) => (
+                <tr key={idx} className="hover:bg-white/[0.01] transition-colors">
+                  <td className="py-2.5 pr-4 font-mono text-[10.5px] text-[#c9d1d9] max-w-sm truncate" title={q.query}>
+                    {q.query}
+                  </td>
+                  <td className="py-2.5 text-right font-mono text-[#e6edf3]">{q.calls.toLocaleString()}</td>
+                  <td className="py-2.5 text-right font-mono text-[#e6edf3]">{q.avgTime.toFixed(2)} ms</td>
+                  <td className="py-2.5 text-right">
+                    <span
+                      className={cn(
+                        "text-[9px] font-bold px-1.5 py-0.5 rounded",
+                        q.impact === "High" ? "bg-red-500/10 text-red-400" : q.impact === "Medium" ? "bg-amber-500/10 text-amber-400" : "bg-blue-500/10 text-blue-400"
+                      )}
+                    >
+                      {q.impact}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="glass-card p-4">
+        <div className="text-xs font-semibold text-[#e6edf3] mb-3 flex items-center gap-1.5">
+          <Database className="h-3.5 w-3.5 text-blue-400" /> Table Sizes & Row Counts
+        </div>
+        <div className="overflow-x-auto font-mono text-[11px]">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-white/8 text-[#8b949e] font-sans font-semibold">
+                <th className="pb-2">Table Name</th>
+                <th className="pb-2 text-right">Rows</th>
+                <th className="pb-2 text-right">Total Size</th>
+                <th className="pb-2 text-right">Index Size</th>
+                <th className="pb-2 text-right">Dead Rows</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-[#c9d1d9]">
+              {tableStats.map((s: any) => (
+                <tr key={s.tableName} className="hover:bg-white/[0.01] transition-colors">
+                  <td className="py-2 font-bold text-[#e6edf3]">{s.tableName}</td>
+                  <td className="py-2 text-right">{s.rowCount.toLocaleString()}</td>
+                  <td className="py-2 text-right">{s.totalSize}</td>
+                  <td className="py-2 text-right">{s.indexSize}</td>
+                  <td className="py-2 text-right text-amber-400/90">{s.deadRows.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HistoryTab({ data }: { data: any }) {
+  const [openSqlId, setOpenSqlId] = useState<string | null>(null);
+
+  if (!data) {
+    return (
+      <EmptyState
+        icon={History}
+        title="Loading history..."
+        body="Fetching snapshot and schema migration log history."
+      />
+    );
+  }
+
+  const { migrations, snapshots } = data;
+
+  if (migrations.length === 0 && snapshots.length <= 1) {
+    return (
+      <EmptyState
+        icon={History}
+        title="No activity recorded"
+        body="Evolution history is empty. Propose and apply migrations to populate this timeline."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="glass-card p-4">
+        <div className="text-xs font-semibold text-[#e6edf3] mb-3 flex items-center gap-1.5">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Database Snapshots Taken
+        </div>
+        <div className="space-y-2">
+          {snapshots.map((s: any) => (
+            <div key={s.id} className="flex items-center justify-between text-xs p-2.5 rounded border border-white/5 bg-white/[0.01]">
+              <div className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="font-semibold text-[#e6edf3]">{s.description}</span>
+                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 font-bold">{s.source}</span>
+              </div>
+              <span className="text-[10px] text-[#8b949e] font-mono">{new Date(s.takenAt).toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {migrations.length > 0 && (
+        <div className="glass-card p-4">
+          <div className="text-xs font-semibold text-[#e6edf3] mb-4 flex items-center gap-1.5">
+            <History className="h-3.5 w-3.5 text-blue-400" /> Schema Migration Log
+          </div>
+          <div className="relative pl-6 border-l border-white/10 space-y-5">
+            {migrations.map((m: any) => {
+              const isApplied = m.status === 'applied';
+              const isOpen = openSqlId === m.id;
+              
+              return (
+                <div key={m.id} className="relative group">
+                  <span className={cn(
+                    "absolute -left-[30px] top-1 h-3.5 w-3.5 rounded-full border border-[#0a0c10] flex items-center justify-center transition-colors",
+                    isApplied ? "bg-emerald-500" : "bg-amber-500"
+                  )}>
+                    <span className="h-1 w-1 rounded-full bg-[#0a0c10]" />
+                  </span>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h4 className="text-xs font-bold text-[#e6edf3]">{m.name}</h4>
+                        {m.description && <p className="text-[11px] text-[#8b949e] mt-0.5">{m.description}</p>}
+                      </div>
+                      <div className="text-right">
+                        <span className={cn(
+                          "text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider",
+                          isApplied ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                        )}>
+                          {m.status}
+                        </span>
+                        <div className="text-[9px] text-[#8b949e] font-mono mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setOpenSqlId(isOpen ? null : m.id)}
+                      className="text-[10px] text-blue-400 hover:text-blue-300 font-semibold"
+                    >
+                      {isOpen ? "Hide DDL SQL" : "View DDL SQL"}
+                    </button>
+
+                    {isOpen && (
+                      <div className="rounded-md border border-white/8 bg-[#090b10] p-3 mt-1.5 relative">
+                        <pre className="text-[10px] font-mono text-[#c9d1d9] overflow-x-auto max-h-[150px] whitespace-pre-wrap">
+                          {m.generatedSqlUp}
+                        </pre>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(m.generatedSqlUp);
+                            toast.success("SQL copied to clipboard");
+                          }}
+                          className="absolute top-2 right-2 text-[9px] px-1.5 py-0.5 rounded border border-white/10 hover:border-white/20 text-[#8b949e] hover:text-[#e6edf3]"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

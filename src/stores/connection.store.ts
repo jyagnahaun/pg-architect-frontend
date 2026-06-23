@@ -56,6 +56,8 @@ interface ConnectionState {
   activeConnectionId: string | null;
   schemaCache: Record<string, DbSchema>;
   syncStatus: Record<string, SyncStatus>;
+  performanceCache: Record<string, any>;
+  historyCache: Record<string, any>;
   initialize: () => Promise<void>;
   addConnection: (entry: Omit<ConnectionEntry, "id">) => Promise<string>;
   removeConnection: (id: string) => Promise<void>;
@@ -63,6 +65,8 @@ interface ConnectionState {
   upsertSchema: (connectionId: string, schema: DbSchema) => void;
   setSyncStatus: (connectionId: string, status: SyncStatus) => void;
   updateConnection: (id: string, patch: Partial<ConnectionEntry>) => Promise<void>;
+  fetchPerformance: (id: string) => Promise<void>;
+  fetchHistory: (id: string) => Promise<void>;
 }
 
 export const useConnectionStore = create<ConnectionState>()(
@@ -72,6 +76,8 @@ export const useConnectionStore = create<ConnectionState>()(
       activeConnectionId: null,
       schemaCache: {},
       syncStatus: {},
+      performanceCache: {},
+      historyCache: {},
       initialize: async () => {
         try {
           const res = await apiClient.get("/connections");
@@ -83,6 +89,11 @@ export const useConnectionStore = create<ConnectionState>()(
                 state.activeConnectionId = res.data.data[0].id;
               }
             });
+            const activeId = get().activeConnectionId || (res.data.data.length > 0 ? res.data.data[0].id : null);
+            if (activeId) {
+              void get().fetchPerformance(activeId);
+              void get().fetchHistory(activeId);
+            }
           }
         } catch (err) {
           console.error("Failed to fetch connections from backend:", err);
@@ -125,6 +136,8 @@ export const useConnectionStore = create<ConnectionState>()(
         set((state) => {
           state.activeConnectionId = id;
         });
+        void get().fetchPerformance(id);
+        void get().fetchHistory(id);
       },
       upsertSchema: (connectionId, schema) => {
         set((state) => {
@@ -153,6 +166,30 @@ export const useConnectionStore = create<ConnectionState>()(
           }
         } catch (err) {
           console.error("Failed to update connection on backend:", err);
+        }
+      },
+      fetchPerformance: async (id) => {
+        try {
+          const res = await apiClient.get(`/connections/${id}/performance`);
+          if (res.data?.success) {
+            set((state) => {
+              state.performanceCache[id] = res.data.data;
+            });
+          }
+        } catch (err) {
+          console.error("Failed to fetch performance data:", err);
+        }
+      },
+      fetchHistory: async (id) => {
+        try {
+          const res = await apiClient.get(`/connections/${id}/history`);
+          if (res.data?.success) {
+            set((state) => {
+              state.historyCache[id] = res.data.data;
+            });
+          }
+        } catch (err) {
+          console.error("Failed to fetch history data:", err);
         }
       },
     })),

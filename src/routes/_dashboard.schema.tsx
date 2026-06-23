@@ -62,6 +62,12 @@ function SchemaPage() {
         return;
       }
       upsertSchema(active.id, json.data);
+      
+      // Fetch performance and history details immediately
+      const store = useConnectionStore.getState();
+      void store.fetchPerformance(active.id);
+      void store.fetchHistory(active.id);
+
       toast.success(`Synced ${json.data.tables.length} tables`);
     } catch (err) {
       toast.error("Sync failed", {

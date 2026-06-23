@@ -83,15 +83,15 @@ function LoginPage() {
       </div>
 
       {/* Hero headline */}
-      <h1 className="font-display text-center text-4xl sm:text-5xl font-semibold tracking-tight max-w-2xl">
-        What will you{" "}
+      <h1 className="font-display text-center text-4xl sm:text-5xl font-semibold tracking-tight max-w-3xl">
+        Ready for your next{" "}
         <span className="italic font-normal bg-gradient-to-r from-[#93c5fd] to-[#3b82f6] bg-clip-text text-transparent">
-          ship
+          schema
         </span>{" "}
-        today?
+        migration?
       </h1>
       <p className="mt-3 text-sm text-[#8b949e] text-center max-w-md">
-        Sign in to design schemas, plan zero-downtime migrations, and chat with your database.
+        Analyze impact, detect drift, and plan migrations with confidence.
       </p>
 
       {/* Composer-style auth card */}
