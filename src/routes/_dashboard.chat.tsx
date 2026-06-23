@@ -5,6 +5,8 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { toast } from "sonner";
 import { Database, GitBranch, MessageSquare, Settings2, Trash2 } from "lucide-react";
+import { motion, LayoutGroup } from "framer-motion";
+
 
 import {
   Conversation,
@@ -159,9 +161,15 @@ function ChatPage() {
   const conv = useCustomConventionsStore();
   const [convOpen, setConvOpen] = useState(false);
 
-  return (
-    <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
-      {/* Page Toolbar */}
+  const isEmpty = messages.length === 0;
+
+  const toolbar = (
+    <motion.div
+      layout="position"
+      layoutId="chat-toolbar"
+      transition={{ type: "spring", stiffness: 260, damping: 30 }}
+      className="w-full"
+    >
       <div className="px-8 py-3 border-b border-white/8 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-[#8b949e]">Context:</span>
@@ -284,162 +292,201 @@ function ChatPage() {
           </label>
         </div>
       )}
+    </motion.div>
+  );
 
-      <Conversation className="flex-1 min-h-0">
-        <ConversationContent className="px-8 py-6 space-y-4">
-          {messages.length === 0 && (
-            <div className="text-sm text-[#8b949e] text-center py-12">
+  const composer = (
+    <motion.div
+      layout="position"
+      layoutId="chat-composer"
+      transition={{ type: "spring", stiffness: 260, damping: 30 }}
+      className="w-full px-8"
+    >
+      <PromptInput onSubmit={handleSubmit}>
+        <PromptInputTextarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={
+            active
+              ? `Ask about ${active.database}…`
+              : "Connect a database first, then ask anything…"
+          }
+          autoFocus
+        />
+        <PromptInputFooter className="justify-end">
+          <PromptInputSubmit
+            status={status}
+            disabled={!input.trim() || isLoading}
+          />
+        </PromptInputFooter>
+      </PromptInput>
+    </motion.div>
+  );
+
+  return (
+    <div className="flex flex-col h-full max-w-5xl mx-auto w-full">
+      <LayoutGroup>
+        {isEmpty ? (
+          <div className="flex flex-col items-center justify-center flex-1 w-full gap-6 py-10">
+            <motion.div
+              layout="position"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="text-center mb-2"
+            >
+              <h1 className="page-title text-3xl md:text-4xl">What schema shall we ship?</h1>
+              <p className="text-sm text-[#8b949e] mt-2">
+                Ask anything about your database, repo, or migrations.
+              </p>
+            </motion.div>
+            {composer}
+            {toolbar}
+            <motion.div
+              layout="position"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.1 }}
+              className="text-xs text-[#6e7681] text-center px-8 max-w-xl"
+            >
               Try: <em>"What tables are missing indexes on foreign keys?"</em> or{" "}
               <em>"Add a soft-delete column to users and propose the migration."</em>
-            </div>
-          )}
+            </motion.div>
+          </div>
+        ) : (
+          <>
+            {toolbar}
+            <Conversation className="flex-1 min-h-0">
+              <ConversationContent className="px-8 py-6 space-y-4">
+                {messages.map((m) => (
+                  <Message key={m.id} from={m.role}>
+                    <MessageContent>
+                      {m.parts.map((part, i) => {
+                        if (part.type === "text") {
+                          return <MessageResponse key={i}>{part.text}</MessageResponse>;
+                        }
+                        if (part.type === "data-analysis") {
+                          const data = (part as any).data as { text?: string } | undefined;
+                          return (
+                            <details
+                              key={i}
+                              className="mb-3 rounded-md border border-blue-500/30 bg-blue-500/5 text-xs"
+                            >
+                              <summary className="cursor-pointer px-3 py-2 text-blue-200 font-medium select-none">
+                                🧠 Understanding Report (pre-generation analysis)
+                              </summary>
+                              <pre className="px-3 pb-3 pt-1 whitespace-pre-wrap break-words text-[#c9d1d9]">
+                                {data?.text ?? ""}
+                              </pre>
+                            </details>
+                          );
+                        }
+                        if (part.type?.startsWith("tool-") || part.type === "dynamic-tool") {
+                          const tp = part as never as {
+                            type: string;
+                            state: "input-streaming" | "input-available" | "output-available" | "output-error" | "approval-requested" | "approval-responded";
+                            input?: unknown;
+                            output?: unknown;
+                            errorText?: string;
+                            toolCallId: string;
+                          };
+                          const toolName = tp.type.startsWith("tool-")
+                            ? tp.type.slice(5)
+                            : "tool";
+                          const needsApprove = tp.state === "approval-requested";
 
-          {messages.map((m) => (
-            <Message key={m.id} from={m.role}>
-              <MessageContent>
-                {m.parts.map((part, i) => {
-                  if (part.type === "text") {
-                    return <MessageResponse key={i}>{part.text}</MessageResponse>;
-                  }
-                  if (part.type === "data-analysis") {
-                    const data = (part as any).data as { text?: string } | undefined;
-                    return (
-                      <details
-                        key={i}
-                        className="mb-3 rounded-md border border-blue-500/30 bg-blue-500/5 text-xs"
-                      >
-                        <summary className="cursor-pointer px-3 py-2 text-blue-200 font-medium select-none">
-                          🧠 Understanding Report (pre-generation analysis)
-                        </summary>
-                        <pre className="px-3 pb-3 pt-1 whitespace-pre-wrap break-words text-[#c9d1d9]">
-                          {data?.text ?? ""}
-                        </pre>
-                      </details>
-                    );
-                  }
-                  if (part.type?.startsWith("tool-") || part.type === "dynamic-tool") {
-                    const tp = part as never as {
-                      type: string;
-                      state: "input-streaming" | "input-available" | "output-available" | "output-error" | "approval-requested" | "approval-responded";
-                      input?: unknown;
-                      output?: unknown;
-                      errorText?: string;
-                      toolCallId: string;
-                    };
-                    const toolName = tp.type.startsWith("tool-")
-                      ? tp.type.slice(5)
-                      : "tool";
-                    const needsApprove = tp.state === "approval-requested";
+                          const isProposeSql = toolName === "propose_sql";
+                          const proposalData = (tp.output || tp.input) as any;
+                          const hasProposal = isProposeSql && proposalData && proposalData.migrationSql;
 
-                    const isProposeSql = toolName === "propose_sql";
-                    const proposalData = (tp.output || tp.input) as any;
-                    const hasProposal = isProposeSql && proposalData && proposalData.migrationSql;
+                          const reviewOutput = hasProposal ? {
+                            analysis: proposalData.rationale || proposalData.analysis || "",
+                            migrationSql: proposalData.migrationSql || "",
+                            rollbackSql: proposalData.rollbackSql || "",
+                            affectedTables: proposalData.affectedTables || [],
+                            potentialRisks: proposalData.potentialRisks || [],
+                            lockingWarnings: proposalData.lockingWarnings || [],
+                            confidenceScore: proposalData.confidenceScore || 1.0,
+                            conventionsDetected: proposalData.conventionsDetected || [],
+                            createdDetails: proposalData.createdDetails || [],
+                          } : null;
 
-                    // Build standard props structure for MigrationReview component
-                    const reviewOutput = hasProposal ? {
-                      analysis: proposalData.rationale || proposalData.analysis || "",
-                      migrationSql: proposalData.migrationSql || "",
-                      rollbackSql: proposalData.rollbackSql || "",
-                      affectedTables: proposalData.affectedTables || [],
-                      potentialRisks: proposalData.potentialRisks || [],
-                      lockingWarnings: proposalData.lockingWarnings || [],
-                      confidenceScore: proposalData.confidenceScore || 1.0,
-                      conventionsDetected: proposalData.conventionsDetected || [],
-                      createdDetails: proposalData.createdDetails || [],
-                    } : null;
+                          return (
+                            <Tool key={i} defaultOpen={isProposeSql}>
+                              <ToolHeader type={tp.type as `tool-${string}`} state={tp.state} />
+                              <ToolContent>
+                                {isProposeSql && reviewOutput ? (
+                                  <div className="w-full mt-2">
+                                    <MigrationReview
+                                      output={reviewOutput}
+                                      dbType={active?.dbType || "postgresql"}
+                                    />
+                                  </div>
+                                ) : (
+                                  <>
+                                    <ToolInput input={tp.input} />
+                                    <ToolOutput
+                                      output={tp.output ? <pre className="text-xs whitespace-pre-wrap break-words">{JSON.stringify(tp.output, null, 2)}</pre> : null}
+                                      errorText={tp.errorText}
+                                    />
+                                  </>
+                                )}
+                                {needsApprove && (
+                                  <div className="px-4 pb-3 flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        addToolResult({
+                                          tool: toolName,
+                                          toolCallId: tp.toolCallId,
+                                          output: { approved: true },
+                                        })
+                                      }
+                                      className="btn-primary rounded-md px-3 py-1 text-xs"
+                                    >
+                                      Approve & Apply
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        addToolResult({
+                                          tool: toolName,
+                                          toolCallId: tp.toolCallId,
+                                          output: { approved: false, reason: "User rejected" },
+                                        })
+                                      }
+                                      className="rounded-md border border-white/10 px-3 py-1 text-xs text-[#8b949e] hover:text-[#e6edf3]"
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                )}
+                              </ToolContent>
+                            </Tool>
+                          );
+                        }
+                        return null;
+                      })}
+                    </MessageContent>
+                  </Message>
+                ))}
 
-                    return (
-                      <Tool key={i} defaultOpen={isProposeSql}>
-                        <ToolHeader type={tp.type as `tool-${string}`} state={tp.state} />
-                        <ToolContent>
-                          {isProposeSql && reviewOutput ? (
-                            <div className="w-full mt-2">
-                              <MigrationReview
-                                output={reviewOutput}
-                                dbType={active?.dbType || "postgresql"}
-                              />
-                            </div>
-                          ) : (
-                            <>
-                              <ToolInput input={tp.input} />
-                              <ToolOutput
-                                output={tp.output ? <pre className="text-xs whitespace-pre-wrap break-words">{JSON.stringify(tp.output, null, 2)}</pre> : null}
-                                errorText={tp.errorText}
-                              />
-                            </>
-                          )}
-                          {needsApprove && (
-                            <div className="px-4 pb-3 flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  addToolResult({
-                                    tool: toolName,
-                                    toolCallId: tp.toolCallId,
-                                    output: { approved: true },
-                                  })
-                                }
-                                className="btn-primary rounded-md px-3 py-1 text-xs"
-                              >
-                                Approve & Apply
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  addToolResult({
-                                    tool: toolName,
-                                    toolCallId: tp.toolCallId,
-                                    output: { approved: false, reason: "User rejected" },
-                                  })
-                                }
-                                className="rounded-md border border-white/10 px-3 py-1 text-xs text-[#8b949e] hover:text-[#e6edf3]"
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          )}
-                        </ToolContent>
-                      </Tool>
-                    );
-                  }
-                  return null;
-                })}
-              </MessageContent>
-            </Message>
-          ))}
+                {status === "submitted" && (
+                  <Message from="assistant">
+                    <MessageContent>
+                      <Shimmer>Thinking...</Shimmer>
+                    </MessageContent>
+                  </Message>
+                )}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
 
-          {status === "submitted" && (
-            <Message from="assistant">
-              <MessageContent>
-                <Shimmer>Thinking...</Shimmer>
-              </MessageContent>
-            </Message>
-          )}
-        </ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
-
-      <div className="px-8 pb-6 pt-2">
-        <PromptInput onSubmit={handleSubmit}>
-          <PromptInputTextarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              active
-                ? `Ask about ${active.database}…`
-                : "Connect a database first, then ask anything…"
-            }
-            autoFocus
-          />
-          <PromptInputFooter className="justify-end">
-            <PromptInputSubmit
-              status={status}
-              disabled={!input.trim() || isLoading}
-            />
-          </PromptInputFooter>
-        </PromptInput>
-      </div>
+            <div className="pb-6 pt-2">{composer}</div>
+          </>
+        )}
+      </LayoutGroup>
     </div>
   );
 }
