@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
+import { ChatPage } from "./_dashboard.chat";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Architect AI — SchemaPilot" }] }),
