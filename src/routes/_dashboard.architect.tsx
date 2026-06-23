@@ -46,12 +46,12 @@ type TabKey =
   | "auditor";
 
 const TABS: { key: TabKey; label: string; icon: typeof Zap }[] = [
-  { key: "simulator", label: "Migration Simulator", icon: Zap },
-  { key: "time-machine", label: "Database Time Machine", icon: History },
-  { key: "query-intel", label: "Production Query Intelligence", icon: Activity },
-  { key: "drift", label: "Schema Drift Analysis", icon: GitCompare },
-  { key: "impact", label: "Impact Mapping", icon: Network },
-  { key: "auditor", label: "AI Database Auditor", icon: ShieldCheck },
+  { key: "simulator", label: "Risk Analysis", icon: Zap },
+  { key: "time-machine", label: "History", icon: History },
+  { key: "query-intel", label: "Performance", icon: Activity },
+  { key: "drift", label: "Drift Detection", icon: GitCompare },
+  { key: "impact", label: "Impact Analysis", icon: Network },
+  { key: "auditor", label: "Architecture Audit", icon: ShieldCheck },
 ];
 
 function ArchitectWorkspace() {
