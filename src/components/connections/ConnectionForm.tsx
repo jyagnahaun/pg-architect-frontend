@@ -187,8 +187,8 @@ export function ConnectionForm() {
   };
 
   const inputCls =
-    "w-full rounded-md bg-[#0a0c10] border border-white/8 px-3 py-2 text-sm focus:outline-none focus:border-[#3b82f6] transition text-[#e6edf3]";
-  const labelCls = "block text-xs text-[#8b949e] mb-1 font-medium";
+    "w-full rounded-md bg-background border border-border px-3 py-2 text-sm focus:outline-none focus:border-primary transition text-foreground placeholder:text-muted-foreground/60";
+  const labelCls = "block text-xs text-muted-foreground mb-1 font-medium";
 
   const renderFormFields = () => {
     switch (form.dbType) {

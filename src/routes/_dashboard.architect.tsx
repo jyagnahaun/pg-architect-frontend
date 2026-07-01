@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
-import { ChatPage } from "./_dashboard.chat";
+import { ChatPanel as ChatPage } from "@/components/chat/ChatPanel";
 import { useChatThreadStore } from "@/stores/chat-thread.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import type { AIGenerationOutput } from "@/types/migration.types";

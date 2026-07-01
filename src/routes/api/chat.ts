@@ -66,6 +66,16 @@ function truncate(s: string, n: number): string {
 }
 
 function buildSystem(body: ChatBody, architectureAnalysis?: string): string {
+  const hasContext = !!body.schema || !!body.repo;
+  if (!hasContext) {
+    return [
+      "You are SchemaPilot's general AI assistant.",
+      "Since there is no active database schema or repository context loaded, answer the user's questions generally.",
+      "Provide helpful, concise general software engineering, coding, SQL, or database design advice.",
+      "Do NOT try to analyze specific schemas/repos, run DDL queries, or follow SchemaPilot migration workflows, as they are unavailable in this general conversation mode.",
+    ].join("\n");
+  }
+
   const lines: string[] = [
     "You are SchemaPilot's Architect AI — a senior database migration engineer that lives inside a chat.",
     "You answer questions about the user's schema/repo AND, when asked for any schema change, follow the Architect workflow end-to-end in the same conversation.",
@@ -209,13 +219,21 @@ export const Route = createFileRoute("/api/chat")({
           .map((p: any) => p.text)
           .join("\n");
 
-        // Run explicit pre-generation architecture analysis pass
-        const { architectureAnalysis } = await runArchitectureAnalysis(
-          model,
-          promptText,
-          body.schema,
-          body.repo,
-        );
+        const hasContext = !!body.schema || !!body.repo;
+        let architectureAnalysis = "";
+        if (hasContext) {
+          try {
+            const analysisRes = await runArchitectureAnalysis(
+              model,
+              promptText,
+              body.schema,
+              body.repo,
+            );
+            architectureAnalysis = analysisRes.architectureAnalysis;
+          } catch (e) {
+            console.error("Architecture analysis pass failed:", e);
+          }
+        }
 
         const tools = {
           search_repo: tool({
@@ -602,18 +620,20 @@ export const Route = createFileRoute("/api/chat")({
             return error instanceof Error ? error.message : String(error);
           },
           execute: ({ writer }) => {
-            // Surface the pre-generation Understanding Report as a visible part.
-            writer.write({
-              type: "data-analysis",
-              id: `analysis-${Date.now()}`,
-              data: { text: architectureAnalysis },
-            });
+            // Surface the pre-generation Understanding Report as a visible part if context exists.
+            if (hasContext && architectureAnalysis) {
+              writer.write({
+                type: "data-analysis",
+                id: `analysis-${Date.now()}`,
+                data: { text: architectureAnalysis },
+              });
+            }
 
             const result = streamText({
               model,
               system: buildSystem(body, architectureAnalysis),
               messages: modelMessages,
-              tools,
+              tools: hasContext ? tools : undefined,
               stopWhen: stepCountIs(50),
             });
 

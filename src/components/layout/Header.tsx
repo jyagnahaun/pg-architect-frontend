@@ -1,7 +1,7 @@
 // src/components/layout/Header.tsx
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Database, LogOut, ChevronDown, Radio, Sparkles, Check, User, Lock, X } from "lucide-react";
+import { Database, LogOut, ChevronDown, Radio, Sparkles, Check, User, Lock, X, Sun, Moon } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 import { useAuth } from "@/hooks/useAuth";
 import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
@@ -38,6 +38,28 @@ export function Header() {
   const [modelOpen, setModelOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  // Light/Dark mode state
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return document.documentElement.classList.contains("dark");
+    }
+    return true;
+  });
+
+  const toggleThemeMode = () => {
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      if (next) {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("app_scheme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("app_scheme", "light");
+      }
+      return next;
+    });
+  };
+
   const active = useConnectionStore((s) =>
     s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
   );
@@ -71,8 +93,18 @@ export function Header() {
         </div>
       </div>
 
-      {/* Right: Model Selector, Active DB Status & Profile */}
+      {/* Right: Model Selector, Active DB Status, Theme toggle & Profile */}
       <div className="flex items-center gap-3">
+        {/* Light/Dark Toggle */}
+        <button
+          type="button"
+          onClick={toggleThemeMode}
+          className="p-1.5 rounded-lg bg-white/4 hover:bg-white/[0.08] border border-white/5 hover:border-accent/40 text-[#8b949e] hover:text-[#e6edf3] transition cursor-pointer"
+          title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          {isDarkMode ? <Sun className="h-3.5 w-3.5 text-amber-500" /> : <Moon className="h-3.5 w-3.5 text-indigo-400" />}
+        </button>
+
         {/* Model Selector */}
         <div className="relative">
           <button

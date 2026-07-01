@@ -8,9 +8,9 @@ interface Props {
 
 function Pill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col rounded-md border border-white/8 bg-[#0d1117] px-3 py-2">
-      <span className="text-[10px] uppercase tracking-wide text-[#8b949e]">{label}</span>
-      <span className="text-xs font-mono text-[#e6edf3] mt-0.5">{value}</span>
+    <div className="flex flex-col rounded-md border border-border bg-background px-3 py-2">
+      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-xs font-mono text-foreground mt-0.5">{value}</span>
     </div>
   );
 }
