@@ -1,9 +1,10 @@
 // src/components/layout/Header.tsx
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Database, Settings, LogOut, ChevronDown, Radio } from "lucide-react";
+import { Database, LogOut, ChevronDown, Radio, Sparkles, Check } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 import { useAuth } from "@/hooks/useAuth";
+import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
 
 const ROUTE_INFO: Record<string, { title: string; description: string }> = {
   "/connections": {
@@ -25,10 +26,6 @@ const ROUTE_INFO: Record<string, { title: string; description: string }> = {
   "/history": {
     title: "Migration History",
     description: "Review and manage previously generated forward/rollback SQL scripts.",
-  },
-  "/settings": {
-    title: "AI Configuration",
-    description: "Configure the AI provider, models, and API credentials.",
   },
 };
 
