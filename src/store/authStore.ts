@@ -35,7 +35,7 @@ export async function login(email: string, password: string) {
   }
 }
 
-export async function register(payload: { email: string; password: string; full_name?: string; role?: string }) {
+export async function register(payload: { email: string; password: string; first_name: string; last_name: string }) {
   try {
     const res = await apiClient.post('/auth/register', payload);
     const token = res.data?.data?.token ?? res.data?.token ?? res.data?.data?.accessToken ?? null;
@@ -68,10 +68,32 @@ export async function resetPassword(token: string, newPassword: string) {
   return res.data?.data || null;
 }
 
+export async function changePassword(oldPassword: string, newPassword: string) {
+  try {
+    const res = await apiClient.post('/users/reset-password', { oldPassword, newPassword });
+    return res.data;
+  } catch (err: any) {
+    const serverData = err?.response?.data;
+    if (serverData && typeof serverData === 'object') return serverData;
+    return { success: false, error: err?.message || 'Network error' };
+  }
+}
+
+export async function updateProfile(email: string, firstName: string, lastName: string) {
+  try {
+    const res = await apiClient.put('/users/update', { email, first_name: firstName, last_name: lastName });
+    return res.data;
+  } catch (err: any) {
+    const serverData = err?.response?.data;
+    if (serverData && typeof serverData === 'object') return serverData;
+    return { success: false, error: err?.message || 'Network error' };
+  }
+}
+
 // initialize client header if token exists
 try {
   const t = getAuthToken();
   if (t && apiClient && apiClient.defaults) apiClient.defaults.headers.common['Authorization'] = `Bearer ${t}`;
 } catch (e) {}
 
-export default { setAuthToken, getAuthToken, login, register, me, logout, forgotPassword, resetPassword };
+export default { setAuthToken, getAuthToken, login, register, me, logout, forgotPassword, resetPassword, changePassword, updateProfile };

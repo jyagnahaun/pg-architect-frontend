@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
+import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profile'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
@@ -53,6 +54,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
   id: '/schema',
   path: '/schema',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileRoute = DashboardProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardHistoryRoute = DashboardHistoryRouteImport.update({
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
+  '/profile': typeof DashboardProfileRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
+  '/profile': typeof DashboardProfileRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/_dashboard/connections': typeof DashboardConnectionsRoute
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
+  '/_dashboard/profile': typeof DashboardProfileRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/github'
     | '/history'
+    | '/profile'
     | '/schema'
     | '/api/chat'
     | '/api/ai/generate'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/github'
     | '/history'
+    | '/profile'
     | '/schema'
     | '/api/chat'
     | '/api/ai/generate'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/_dashboard/connections'
     | '/_dashboard/github'
     | '/_dashboard/history'
+    | '/_dashboard/profile'
     | '/_dashboard/schema'
     | '/api/chat'
     | '/api/ai/generate'
@@ -327,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/schema'
       fullPath: '/schema'
       preLoaderRoute: typeof DashboardSchemaRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/profile': {
+      id: '/_dashboard/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof DashboardProfileRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/history': {
@@ -450,6 +469,7 @@ interface DashboardRouteChildren {
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
+  DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardSchemaRoute: typeof DashboardSchemaRoute
 }
 
@@ -459,6 +479,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardConnectionsRoute: DashboardConnectionsRoute,
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
+  DashboardProfileRoute: DashboardProfileRoute,
   DashboardSchemaRoute: DashboardSchemaRoute,
 }
 

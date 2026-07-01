@@ -21,7 +21,7 @@ export function getAiModel(request: Request) {
         "X-Title": "SchemaPilot",
       },
     });
-    return openrouter(modelId || "google/gemini-2.5-flash-lite:free");
+    return openrouter(modelId || "openrouter/free");
   }
 
   const apiKey = headerKey;
@@ -97,7 +97,7 @@ export function getAiModel(request: Request) {
         "X-Title": "SchemaPilot",
       },
     });
-    return openrouter(modelId || "google/gemini-2.5-flash");
+    return openrouter(modelId || "openrouter/free");
   }
 
   throw new Error(`Unsupported AI provider: ${provider}`);

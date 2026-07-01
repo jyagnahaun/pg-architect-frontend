@@ -24,6 +24,8 @@ function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -34,6 +36,10 @@ function LoginPage() {
     setInfo(null);
     if (!email || !password) {
       setError("Enter your email and password.");
+      return;
+    }
+    if (mode === "register" && (!firstName || !lastName)) {
+      setError("Enter your first name and last name.");
       return;
     }
     if (mode === "register" && password.length < 8) {
@@ -54,7 +60,7 @@ function LoginPage() {
         }
         navigate({ to: "/connections" });
       } else {
-        const { data: _data, error } = await signUp(email, password);
+        const { data: _data, error } = await signUp(email, password, firstName, lastName);
         if (error) {
           setError(error.message);
           return;
@@ -62,6 +68,8 @@ function LoginPage() {
         setInfo("Account created. You can sign in now.");
         setMode("login");
         setPassword("");
+        setFirstName("");
+        setLastName("");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed.");
@@ -107,6 +115,8 @@ function LoginPage() {
                 setMode("login");
                 setError(null);
                 setInfo(null);
+                setFirstName("");
+                setLastName("");
               }}
               className={`px-3 py-1 rounded-full transition ${mode === "login" ? "bg-white/10 text-white" : "text-[#8b949e] hover:text-white"}`}
             >
@@ -125,8 +135,41 @@ function LoginPage() {
             </button>
           </div>
         </div>
-
+ 
         <form onSubmit={onSubmit} className="space-y-3" suppressHydrationWarning>
+          {mode === "register" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="firstName" className="text-[11px] uppercase tracking-wider text-[#8b949e]">
+                  First Name
+                </Label>
+                <Input
+                  id="firstName"
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="John"
+                  className="bg-black/40 border-white/10 rounded-xl h-10 text-xs text-[#e6edf3]"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="lastName" className="text-[11px] uppercase tracking-wider text-[#8b949e]">
+                  Last Name
+                </Label>
+                <Input
+                  id="lastName"
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Doe"
+                  className="bg-black/40 border-white/10 rounded-xl h-10 text-xs text-[#e6edf3]"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-[11px] uppercase tracking-wider text-[#8b949e]">
               Email
@@ -138,7 +181,7 @@ function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
-              className="bg-black/40 border-white/10 rounded-xl h-10"
+              className="bg-black/40 border-white/10 rounded-xl h-10 text-xs text-[#e6edf3]"
             />
           </div>
           <div className="space-y-1.5">

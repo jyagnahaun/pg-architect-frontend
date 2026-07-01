@@ -8,9 +8,11 @@ interface AuthContextValue {
   profile: any | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ data: any; error: null } | { data: null; error: Error }>;
-  signUp: (email: string, password: string, fullName?: string) => Promise<{ data: any; error: null } | { data: null; error: Error }>;
+  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ data: any; error: null } | { data: null; error: Error }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<any>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<any>;
+  updateProfile: (email: string, firstName: string, lastName: string) => Promise<any>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -81,8 +83,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { data: null, error: new Error(res?.error || 'Sign in failed') };
   };
 
-  const signUp = async (email: string, password: string, fullName?: string) => {
-    const res = await authStore.register({ email, password, full_name: fullName });
+  const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
+    const res = await authStore.register({ email, password, first_name: firstName, last_name: lastName });
     if (res && res.success && res.data?.user) {
       return { data: res.data, error: null };
     }
@@ -100,8 +102,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return await authStore.forgotPassword(email);
   };
 
+  const changePassword = async (oldPassword: string, newPassword: string) => {
+    return await authStore.changePassword(oldPassword, newPassword);
+  };
+
+  const updateProfile = async (email: string, firstName: string, lastName: string) => {
+    const res = await authStore.updateProfile(email, firstName, lastName);
+    if (res && res.success && res.data) {
+      setProfile(res.data);
+      setUser({ id: res.data.id, email: res.data.email });
+    }
+    return res;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, resetPassword }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, resetPassword, changePassword, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,7 +1,7 @@
 // src/components/layout/Header.tsx
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Database, LogOut, ChevronDown, Radio, Sparkles, Check } from "lucide-react";
+import { Database, LogOut, ChevronDown, Radio, Sparkles, Check, User, Lock, X } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 import { useAuth } from "@/hooks/useAuth";
 import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
@@ -26,6 +26,10 @@ const ROUTE_INFO: Record<string, { title: string; description: string }> = {
   "/history": {
     title: "Migration History",
     description: "Review and manage previously generated forward/rollback SQL scripts.",
+  },
+  "/profile": {
+    title: "My Profile",
+    description: "Manage your account details and security settings.",
   },
 };
 
@@ -181,8 +185,14 @@ export function Header() {
                     </div>
                   </div>
 
-
-
+                  <Link
+                    to="/profile"
+                    onClick={() => setProfileOpen(false)}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#8b949e] hover:text-[#e6edf3] hover:bg-white/5 transition border-b border-white/5 text-left"
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    My Profile
+                  </Link>
 
                   <button
                     type="button"
