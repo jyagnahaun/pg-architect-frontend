@@ -1,17 +1,18 @@
 import { create } from "zustand";
-import apiClient from "@/types/apiClient";
 
-export type AiProvider = "gemini" | "openai" | "anthropic" | "deepseek" | "groq" | "mistral" | "openrouter";
+export type AiProvider = "openrouter";
 
-const DEFAULT_MODELS: Record<AiProvider, string> = {
-  gemini: "gemini-2.5-flash",
-  openai: "gpt-4.1",
-  anthropic: "claude-opus-4-5",
-  deepseek: "deepseek-chat",
-  groq: "llama-3.3-70b-versatile",
-  mistral: "mistral-large-latest",
-  openrouter: "anthropic/claude-opus-4-5",
-};
+export const OPENROUTER_MODELS = [
+  { id: "google/gemini-2.5-flash-lite:free", label: "Gemini 2.5 Flash (Free)", tier: "free" },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (Free)", tier: "free" },
+  { id: "deepseek/deepseek-r1:free", label: "DeepSeek R1 (Free)", tier: "free" },
+  { id: "qwen/qwen-2.5-coder-32b-instruct:free", label: "Qwen 2.5 Coder 32B (Free)", tier: "free" },
+  { id: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro", tier: "paid" },
+  { id: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet", tier: "paid" },
+  { id: "openai/gpt-4o", label: "GPT-4o", tier: "paid" },
+] as const;
+
+const DEFAULT_MODEL = "google/gemini-2.5-flash-lite:free";
 
 interface AiSettingsState {
   provider: AiProvider;
@@ -19,63 +20,33 @@ interface AiSettingsState {
   apiKey: string;
   baseUrl: string;
   initialize: () => Promise<void>;
-  setSettings: (provider: AiProvider, model: string, apiKey: string, baseUrl?: string) => Promise<void>;
+  setSettings: (provider: AiProvider, model: string, apiKey?: string, baseUrl?: string) => Promise<void>;
+  setModel: (model: string) => void;
   clear: () => void;
 }
 
+const isBrowser = typeof window !== "undefined";
+
 export const useAiSettingsStore = create<AiSettingsState>((set) => {
-  // Safe SSR checks
-  const isBrowser = typeof window !== "undefined";
-  const savedProvider = (isBrowser ? sessionStorage.getItem("dba_ai_provider") as AiProvider : null) || "gemini";
-  const savedModel = (isBrowser ? sessionStorage.getItem("dba_ai_model") : null) || DEFAULT_MODELS[savedProvider] || "gemini-2.5-flash";
-  const savedKey = (isBrowser ? sessionStorage.getItem("dba_ai_key") : null) || "";
-  const savedBaseUrl = (isBrowser ? sessionStorage.getItem("dba_ai_base_url") : null) || "";
+  const savedModel = (isBrowser ? sessionStorage.getItem("dba_ai_model") : null) || DEFAULT_MODEL;
 
   return {
-    provider: savedProvider,
+    provider: "openrouter",
     model: savedModel,
-    apiKey: savedKey,
-    baseUrl: savedBaseUrl,
-    initialize: async () => {
-      try {
-        const res = await apiClient.get("/settings");
-        if (res.data?.success) {
-          const { provider, model, apiKey, baseUrl } = res.data.data;
-          if (isBrowser) {
-            sessionStorage.setItem("dba_ai_provider", provider);
-            sessionStorage.setItem("dba_ai_model", model);
-            sessionStorage.setItem("dba_ai_key", apiKey || "");
-            sessionStorage.setItem("dba_ai_base_url", baseUrl || "");
-          }
-          set({ provider, model, apiKey: apiKey || "", baseUrl: baseUrl || "" });
-        }
-      } catch (err) {
-        console.error("Failed to load AI settings from backend:", err);
-      }
+    apiKey: "",
+    baseUrl: "",
+    initialize: async () => {},
+    setSettings: async (_provider, model) => {
+      if (isBrowser) sessionStorage.setItem("dba_ai_model", model);
+      set({ provider: "openrouter", model, apiKey: "", baseUrl: "" });
     },
-    setSettings: async (provider, model, apiKey, baseUrl = "") => {
-      if (isBrowser) {
-        sessionStorage.setItem("dba_ai_provider", provider);
-        sessionStorage.setItem("dba_ai_model", model);
-        sessionStorage.setItem("dba_ai_key", apiKey);
-        sessionStorage.setItem("dba_ai_base_url", baseUrl);
-      }
-      set({ provider, model, apiKey, baseUrl });
-
-      try {
-        await apiClient.post("/settings", { provider, model, apiKey, baseUrl });
-      } catch (err) {
-        console.error("Failed to save AI settings to backend:", err);
-      }
+    setModel: (model) => {
+      if (isBrowser) sessionStorage.setItem("dba_ai_model", model);
+      set({ model });
     },
     clear: () => {
-      if (isBrowser) {
-        sessionStorage.removeItem("dba_ai_provider");
-        sessionStorage.removeItem("dba_ai_model");
-        sessionStorage.removeItem("dba_ai_key");
-        sessionStorage.removeItem("dba_ai_base_url");
-      }
-      set({ provider: "gemini", model: "gemini-2.5-flash", apiKey: "", baseUrl: "" });
+      if (isBrowser) sessionStorage.removeItem("dba_ai_model");
+      set({ provider: "openrouter", model: DEFAULT_MODEL, apiKey: "", baseUrl: "" });
     },
   };
 });
