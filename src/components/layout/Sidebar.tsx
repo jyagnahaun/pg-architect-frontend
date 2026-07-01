@@ -1,6 +1,6 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Database, Table2, History, Settings, GitBranch, Sparkles } from "lucide-react";
+import { Database, Table2, History, GitBranch, Sparkles } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 
 const NAV = [
@@ -10,7 +10,6 @@ const NAV = [
   { to: "/chat", label: "Chat", icon: Sparkles },
   { to: "/github", label: "GitHub Import", icon: GitBranch },
   { to: "/history", label: "History", icon: History },
-  { to: "/settings", label: "AI Configuration", icon: Settings },
 ] as const;
 
 export function Sidebar() {

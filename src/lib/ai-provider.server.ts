@@ -5,31 +5,33 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 export function getAiModel(request: Request) {
-  const provider = request.headers.get("x-ai-provider") || "";
+  const provider = (request.headers.get("x-ai-provider") || "openrouter").toLowerCase();
   const modelId = request.headers.get("x-ai-model") || "";
-  const apiKey = request.headers.get("x-ai-api-key") || "";
+  const headerKey = request.headers.get("x-ai-api-key") || "";
 
-  // If no user-supplied API key, fall back to server env (Lovable Gateway preferred).
+  // Default path: OpenRouter using the server env key
+  if (provider === "openrouter") {
+    const key = headerKey || process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error("OPENROUTER_API_KEY is not configured on the server.");
+    const openrouter = createOpenAI({
+      baseURL: "https://openrouter.ai/api/v1",
+      apiKey: key,
+      headers: {
+        "HTTP-Referer": "http://localhost:8080/",
+        "X-Title": "SchemaPilot",
+      },
+    });
+    return openrouter(modelId || "google/gemini-2.5-flash-lite:free");
+  }
+
+  const apiKey = headerKey;
   if (!apiKey) {
     const lovableKey = process.env.LOVABLE_API_KEY;
     if (lovableKey) {
       const gateway = createLovableAiGatewayProvider(lovableKey);
       return gateway("google/gemini-3-flash-preview");
     }
-
-    const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (geminiKey) {
-      const google = createGoogleGenerativeAI({ apiKey: geminiKey });
-      return google(modelId || "gemini-2.5-flash");
-    }
-
-    const openaiKey = process.env.OPENAI_API_KEY;
-    if (openaiKey) {
-      const openai = createOpenAI({ apiKey: openaiKey });
-      return openai(modelId || "gpt-4o-mini");
-    }
-
-    throw new Error("No AI Provider or API Key configured. Please visit Settings → AI Configuration to add your API key.");
+    throw new Error("No AI Provider or API Key configured.");
   }
 
   // Resolve custom provider configured by user
