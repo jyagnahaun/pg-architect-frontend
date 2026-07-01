@@ -181,18 +181,8 @@ export function Header() {
                     </div>
                   </div>
 
-                  <div className="py-1">
-                    <Link
-                      to="/settings"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#e6edf3] hover:bg-white/5 transition"
-                    >
-                      <Settings className="h-3.5 w-3.5 text-[#8b949e]" />
-                      AI Configuration
-                    </Link>
-                  </div>
 
-                  <div className="border-t border-white/5" />
+
 
                   <button
                     type="button"
