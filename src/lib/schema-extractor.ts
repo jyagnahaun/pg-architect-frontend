@@ -311,16 +311,13 @@ export async function extractSchema(connectionString: string): Promise<DbSchema>
       logWarn("current_database", err);
     }
 
-    const [tablesRows, columnsRows, keysRows, indexesRows, policiesRows, triggersRows, viewsRows] =
-      await Promise.all([
-        safeQuery<RawTableRow>(client, "tables", TABLES_SQL),
-        safeQuery<RawColumnRow>(client, "columns", COLUMNS_SQL),
-        safeQuery<RawKeyRow>(client, "keys", KEYS_SQL),
-        safeQuery<RawIndexRow>(client, "indexes", INDEXES_SQL),
-        safeQuery<RawPolicyRow>(client, "policies", POLICIES_SQL),
-        safeQuery<RawTriggerRow>(client, "triggers", TRIGGERS_SQL),
-        safeQuery<RawViewRow>(client, "views", VIEWS_SQL),
-      ]);
+    const tablesRows = await safeQuery<RawTableRow>(client, "tables", TABLES_SQL);
+    const columnsRows = await safeQuery<RawColumnRow>(client, "columns", COLUMNS_SQL);
+    const keysRows = await safeQuery<RawKeyRow>(client, "keys", KEYS_SQL);
+    const indexesRows = await safeQuery<RawIndexRow>(client, "indexes", INDEXES_SQL);
+    const policiesRows = await safeQuery<RawPolicyRow>(client, "policies", POLICIES_SQL);
+    const triggersRows = await safeQuery<RawTriggerRow>(client, "triggers", TRIGGERS_SQL);
+    const viewsRows = await safeQuery<RawViewRow>(client, "views", VIEWS_SQL);
 
     const tableKey = (schema: string, name: string): string => `${schema}.${name}`;
 

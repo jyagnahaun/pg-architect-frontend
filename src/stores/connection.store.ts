@@ -63,6 +63,7 @@ interface ConnectionState {
   removeConnection: (id: string) => Promise<void>;
   setActive: (id: string) => void;
   upsertSchema: (connectionId: string, schema: DbSchema) => void;
+  removeSchema: (connectionId: string) => void;
   setSyncStatus: (connectionId: string, status: SyncStatus) => void;
   updateConnection: (id: string, patch: Partial<ConnectionEntry>) => Promise<void>;
   fetchPerformance: (id: string) => Promise<void>;
@@ -144,6 +145,13 @@ export const useConnectionStore = create<ConnectionState>()(
           state.schemaCache[connectionId] = schema;
           const conn = state.connections.find((c) => c.id === connectionId);
           if (conn) conn.lastSyncedAt = schema.extractedAt;
+        });
+      },
+      removeSchema: (connectionId) => {
+        set((state) => {
+          delete state.schemaCache[connectionId];
+          const conn = state.connections.find((c) => c.id === connectionId);
+          if (conn) conn.lastSyncedAt = null;
         });
       },
       setSyncStatus: (connectionId, status) => {

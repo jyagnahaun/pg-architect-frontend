@@ -60,22 +60,12 @@ export function Header() {
   };
 
   return (
-    <header className="h-14 shrink-0 bg-black flex items-center justify-between px-5 z-30">
-      {/* Left: Branding & Page Details */}
-      <div className="flex items-center gap-4">
-        <Link to="/connections" className="flex items-center gap-2 hover:opacity-90 transition">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center shadow-[0_0_18px_rgba(59,130,246,0.45)]">
-            <Database className="h-3.5 w-3.5 text-white" />
-          </div>
-          <span className="font-display text-sm font-semibold tracking-tight text-[#e6edf3]">
-            Schema<span className="italic font-normal text-[#93c5fd]">Pilot</span>
-          </span>
-        </Link>
-
-        {/* Dynamic Page Header */}
-        <div className="hidden sm:flex flex-col ml-3 pl-4 border-l border-white/[0.06] min-w-0">
-          <h2 className="page-title text-[13px] leading-tight">{activeRoute.title}</h2>
-          <p className="text-[10px] text-[#6e7681] truncate max-w-[320px] md:max-w-[480px]">
+    <header className="h-14 shrink-0 bg-[#0d1117] border-b border-white/5 flex items-center justify-between px-6 z-30">
+      {/* Left: Page Details */}
+      <div className="flex items-center min-w-0">
+        <div className="flex flex-col min-w-0">
+          <h2 className="page-title text-[13px] font-semibold leading-tight text-[#e6edf3]">{activeRoute.title}</h2>
+          <p className="text-[10px] text-[#6e7681] truncate max-w-[320px] md:max-w-[480px] mt-0.5">
             {activeRoute.description}
           </p>
         </div>

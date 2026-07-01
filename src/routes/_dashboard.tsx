@@ -41,20 +41,23 @@ function DashboardLayout() {
   }, [initConnections, initSettings, initChat, initGithub, initMigrations]);
 
   return (
-    <div className="flex flex-col h-screen bg-[#0a0c10] text-[#e6edf3] overflow-hidden">
-      {/* Top Header */}
-      <Header />
+    <div className="flex h-screen bg-[#0a0c10] text-[#e6edf3] overflow-hidden">
+      {/* Left Sidebar */}
+      <Sidebar />
 
-      {/* Main Body */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        <Sidebar />
+      {/* Right Content Area */}
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        {/* Top Header */}
+        <Header />
+
+        {/* Main Body */}
         <main className="flex-1 overflow-auto dashboard-stage">
           <Outlet />
         </main>
-      </div>
 
-      {/* Bottom Footer */}
-      <Footer />
+        {/* Bottom Footer */}
+        <Footer />
+      </div>
     </div>
   );
 }
