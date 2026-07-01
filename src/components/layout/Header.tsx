@@ -31,17 +31,21 @@ const ROUTE_INFO: Record<string, { title: string; description: string }> = {
 
 export function Header() {
   const [profileOpen, setProfileOpen] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  
+
   const active = useConnectionStore((s) =>
     s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
   );
   const { profile, signOut } = useAuth();
+  const { model, setModel } = useAiSettingsStore();
+  const currentModel = OPENROUTER_MODELS.find((m) => m.id === model) ?? OPENROUTER_MODELS[0];
 
   const handleLogout = async () => {
     setProfileOpen(false);
     await signOut();
   };
+
 
   // Find matching route info
   const activeRoute = Object.entries(ROUTE_INFO).find(([route]) => 
