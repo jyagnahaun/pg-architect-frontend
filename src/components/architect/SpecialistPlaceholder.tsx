@@ -1,8 +1,10 @@
 // src/components/architect/SpecialistPlaceholder.tsx
 // Reusable placeholder used by scaffolded specialist workspaces.
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles, Brain } from "lucide-react";
 import type { Specialist } from "@/lib/specialists";
+import { useProjectKnowledgeStore } from "@/stores/project-knowledge.store";
+
 
 export function SpecialistPlaceholder({
   s,

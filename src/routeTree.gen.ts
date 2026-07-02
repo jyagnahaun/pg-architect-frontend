@@ -28,6 +28,7 @@ import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiArchitectAnalyzeRepoRouteImport } from './routes/api/architect/analyze-repo'
 import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
 import { Route as DashboardArchitectSecurityRouteImport } from './routes/_dashboard.architect.security'
@@ -134,6 +135,11 @@ const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
   path: '/api/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiArchitectAnalyzeRepoRoute = ApiArchitectAnalyzeRepoRouteImport.update({
+  id: '/api/architect/analyze-repo',
+  path: '/api/architect/analyze-repo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiSummaryRoute = ApiAiSummaryRouteImport.update({
   id: '/api/ai/summary',
   path: '/api/ai/summary',
@@ -214,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
+  '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
+  '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/_dashboard/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
+  '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
+    | '/api/architect/analyze-repo'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
+    | '/api/architect/analyze-repo'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -372,6 +383,7 @@ export interface FileRouteTypes {
     | '/_dashboard/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
+    | '/api/architect/analyze-repo'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -392,6 +404,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiAiGenerateRoute: typeof ApiAiGenerateRoute
   ApiAiSummaryRoute: typeof ApiAiSummaryRoute
+  ApiArchitectAnalyzeRepoRoute: typeof ApiArchitectAnalyzeRepoRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
@@ -539,6 +552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/architect/analyze-repo': {
+      id: '/api/architect/analyze-repo'
+      path: '/api/architect/analyze-repo'
+      fullPath: '/api/architect/analyze-repo'
+      preLoaderRoute: typeof ApiArchitectAnalyzeRepoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai/summary': {
       id: '/api/ai/summary'
       path: '/api/ai/summary'
@@ -673,6 +693,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiAiGenerateRoute: ApiAiGenerateRoute,
   ApiAiSummaryRoute: ApiAiSummaryRoute,
+  ApiArchitectAnalyzeRepoRoute: ApiArchitectAnalyzeRepoRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
