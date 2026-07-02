@@ -15,9 +15,19 @@ export function SpecialistPlaceholder({
 }) {
   const Icon = s.icon;
   const knowledge = useProjectKnowledgeStore((k) => k.knowledge);
-
+  return (
     <div className="h-full overflow-auto">
       <div className="max-w-5xl mx-auto px-8 py-10">
+        {knowledge && (
+          <div className="mb-6 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 flex items-center gap-2 text-xs text-emerald-300">
+            <Brain className="h-4 w-4" />
+            <span>
+              Shared Project Knowledge is loaded ({knowledge.entities.length} entities,{" "}
+              {knowledge.relationships.length} relationships) — this specialist will read from cache.
+            </span>
+          </div>
+        )}
+
         <div className="flex items-center gap-4 mb-8">
           <div
             className="h-12 w-12 rounded-xl flex items-center justify-center border"
