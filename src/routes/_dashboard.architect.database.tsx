@@ -1,7 +1,7 @@
 // src/routes/_dashboard.architect.tsx
 // Architect AI workspace — state-driven view of the live AI conversation.
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Activity,
@@ -36,7 +36,7 @@ import { useConnectionStore } from "@/stores/connection.store";
 import type { AIGenerationOutput } from "@/types/migration.types";
 import type { DbSchema } from "@/types/database.types";
 
-export const Route = createFileRoute("/_dashboard/architect")({
+export const Route = createFileRoute("/_dashboard/architect/database")({
   head: () => ({ meta: [{ title: "Architect AI — SchemaPilot" }] }),
   component: ArchitectWorkspace,
 });
