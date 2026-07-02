@@ -833,7 +833,7 @@ function RiskTab({ p, active }: RiskTabProps) {
                 <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1.5">Details</div>
                 <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
                   {p.createdDetails.map((d, i) => (
-                    <li key={i}>{d}</li>
+                    <li key={i}><span className="font-mono text-foreground">{d.name}</span> — {d.purpose}</li>)
                   ))}
                 </ul>
               </div>
