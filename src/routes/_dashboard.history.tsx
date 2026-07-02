@@ -1,7 +1,7 @@
 // src/routes/_dashboard.history.tsx
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { Trash2, Copy, Check, Download, AlertTriangle, Play, ShieldAlert, CheckCircle2, Search, Filter, Database, Sparkles, Eye, X } from "lucide-react";
+import { Trash2, Copy, Check, Download, AlertTriangle, Play, ShieldAlert, CheckCircle2, Search, Filter, Database, Sparkles, Eye, X, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useMigrationsStore } from "@/stores/migrations.store";
 import { useConnectionStore } from "@/stores/connection.store";
