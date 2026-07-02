@@ -37,7 +37,7 @@ import type { AIGenerationOutput } from "@/types/migration.types";
 import type { DbSchema } from "@/types/database.types";
 
 export const Route = createFileRoute("/_dashboard/architect/database")({
-  head: () => ({ meta: [{ title: "Architect AI — SchemaPilot" }] }),
+  head: () => ({ meta: [{ title: "Database Architect — SchemaPilot" }] }),
   component: ArchitectWorkspace,
 });
 
