@@ -15,10 +15,6 @@ const ROUTE_INFO: Record<string, { title: string; description: string }> = {
     title: "Schema Inspector",
     description: "Inspect tables, columns, indexes, constraints, and RLS policies.",
   },
-  "/chat": {
-    title: "Architect AI Chat",
-    description: "Interact with your schema/repo to draft zero-downtime migrations.",
-  },
   "/github": {
     title: "GitHub Import",
     description: "Scan repository migrations & ORM models to infer schemas.",
@@ -28,7 +24,7 @@ const ROUTE_INFO: Record<string, { title: string; description: string }> = {
     description: "Review and manage previously generated forward/rollback SQL scripts.",
   },
   "/profile": {
-    title: "My Profile",
+    title: "Settings",
     description: "Manage your account details and security settings.",
   },
 };
@@ -159,21 +155,7 @@ export function Header() {
             </>
           )}
         </div>
-
-        {/* Active Database Status */}
-        {active ? (
-          <div className="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1 border border-white/5 text-xs">
-            <Radio className="h-3 w-3 text-[#22c55e] animate-pulse" />
-            <span className="text-[#8b949e]">Active:</span>
-            <span className="font-medium text-[#e6edf3] max-w-[120px] truncate">{active.label}</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1 border border-white/5 text-xs text-[#8b949e]">
-            <Radio className="h-3 w-3 opacity-30" />
-            <span>No Active Connection</span>
-          </div>
-        )}
-
+        
         <div className="h-4 w-px bg-white/8" />
 
 
@@ -213,7 +195,7 @@ export function Header() {
                     className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#8b949e] hover:text-[#e6edf3] hover:bg-white/5 transition border-b border-white/5 text-left"
                   >
                     <User className="h-3.5 w-3.5" />
-                    My Profile
+                    Settings
                   </Link>
 
                   <button

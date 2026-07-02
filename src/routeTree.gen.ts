@@ -18,7 +18,6 @@ import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profil
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
-import { Route as DashboardChatRouteImport } from './routes/_dashboard.chat'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
 import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
@@ -28,6 +27,7 @@ import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
 import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
 import { Route as ApiGithubOauthCallbackRouteImport } from './routes/api/github/oauth/callback'
@@ -76,11 +76,6 @@ const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
   path: '/connections',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardChatRoute = DashboardChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
   id: '/architect',
   path: '/architect',
@@ -126,6 +121,11 @@ const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
   path: '/api/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiSummaryRoute = ApiAiSummaryRouteImport.update({
+  id: '/api/ai/summary',
+  path: '/api/ai/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
   id: '/api/ai/generate',
   path: '/api/ai/generate',
@@ -146,7 +146,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/architect': typeof DashboardArchitectRoute
-  '/chat': typeof DashboardChatRoute
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
@@ -154,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -169,7 +169,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/architect': typeof DashboardArchitectRoute
-  '/chat': typeof DashboardChatRoute
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
@@ -177,6 +176,7 @@ export interface FileRoutesByTo {
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -194,7 +194,6 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/_dashboard/architect': typeof DashboardArchitectRoute
-  '/_dashboard/chat': typeof DashboardChatRoute
   '/_dashboard/connections': typeof DashboardConnectionsRoute
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
@@ -202,6 +201,7 @@ export interface FileRoutesById {
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
+  '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
@@ -219,7 +219,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/architect'
-    | '/chat'
     | '/connections'
     | '/github'
     | '/history'
@@ -227,6 +226,7 @@ export interface FileRouteTypes {
     | '/schema'
     | '/api/chat'
     | '/api/ai/generate'
+    | '/api/ai/summary'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -242,7 +242,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/architect'
-    | '/chat'
     | '/connections'
     | '/github'
     | '/history'
@@ -250,6 +249,7 @@ export interface FileRouteTypes {
     | '/schema'
     | '/api/chat'
     | '/api/ai/generate'
+    | '/api/ai/summary'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -266,7 +266,6 @@ export interface FileRouteTypes {
     | '/_dashboard'
     | '/login'
     | '/_dashboard/architect'
-    | '/_dashboard/chat'
     | '/_dashboard/connections'
     | '/_dashboard/github'
     | '/_dashboard/history'
@@ -274,6 +273,7 @@ export interface FileRouteTypes {
     | '/_dashboard/schema'
     | '/api/chat'
     | '/api/ai/generate'
+    | '/api/ai/summary'
     | '/api/auth/login'
     | '/api/auth/register'
     | '/api/connections/schema'
@@ -292,6 +292,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiAiGenerateRoute: typeof ApiAiGenerateRoute
+  ApiAiSummaryRoute: typeof ApiAiSummaryRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
@@ -369,13 +370,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardConnectionsRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/chat': {
-      id: '/_dashboard/chat'
-      path: '/chat'
-      fullPath: '/chat'
-      preLoaderRoute: typeof DashboardChatRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/_dashboard/architect': {
       id: '/_dashboard/architect'
       path: '/architect'
@@ -439,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai/summary': {
+      id: '/api/ai/summary'
+      path: '/api/ai/summary'
+      fullPath: '/api/ai/summary'
+      preLoaderRoute: typeof ApiAiSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai/generate': {
       id: '/api/ai/generate'
       path: '/api/ai/generate'
@@ -465,7 +466,6 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardArchitectRoute: typeof DashboardArchitectRoute
-  DashboardChatRoute: typeof DashboardChatRoute
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
@@ -475,7 +475,6 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardArchitectRoute: DashboardArchitectRoute,
-  DashboardChatRoute: DashboardChatRoute,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
@@ -493,6 +492,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
   ApiAiGenerateRoute: ApiAiGenerateRoute,
+  ApiAiSummaryRoute: ApiAiSummaryRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,

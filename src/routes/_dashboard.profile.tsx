@@ -5,12 +5,15 @@ import { User, Lock, Mail, Shield, CheckCircle, AlertCircle, Edit2, Save, X, Sun
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_dashboard/profile")({
-  head: () => ({ meta: [{ title: "My Profile — SchemaPilot" }] }),
+  head: () => ({ meta: [{ title: "Settings — SchemaPilot" }] }),
   component: ProfilePage,
 });
 
 function ProfilePage() {
   const { profile, changePassword, updateProfile } = useAuth();
+  
+  // Tab navigation state
+  const [activeTab, setActiveTab] = useState<"profile" | "theme" | "security">("profile");
   
   // Profile edit states
   const [isEditing, setIsEditing] = useState(false);
@@ -140,263 +143,317 @@ function ProfilePage() {
     }
   };
 
+  const tabs = [
+    { id: "profile" as const, label: "Profile Details", icon: User, desc: "Manage personal details" },
+    { id: "theme" as const, label: "Theme Selection", icon: Sun, desc: "Light & dark mode preferences" },
+    { id: "security" as const, label: "Change Password", icon: Lock, desc: "Keep your account secure" }
+  ];
+
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-6">
+    <div className="p-8 max-w-5xl mx-auto space-y-6">
       {/* Page Header */}
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">My Profile</h1>
-        <p className="text-xs text-muted-foreground mt-1">Manage your account details and security settings.</p>
+      <div className="pb-4 border-b border-border/60">
+        <h1 className="text-xl font-semibold text-foreground font-display">Settings</h1>
+        <p className="text-xs text-muted-foreground mt-1">Manage your account credentials, workspace preferences, and application themes.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Side: Profile Details Card */}
-        <div className="md:col-span-1 space-y-6">
-          <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <span className="text-xs font-semibold text-muted-foreground">Profile Card</span>
-              {!isEditing ? (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-1 text-[10px] text-primary hover:text-primary-hover font-medium transition cursor-pointer"
-                >
-                  <Edit2 className="h-3 w-3" />
-                  Edit
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleEditSave}
-                    disabled={editLoading}
-                    className="flex items-center gap-1 text-[10px] text-emerald-500 hover:text-emerald-400 font-medium transition disabled:opacity-50 cursor-pointer"
-                  >
-                    <Save className="h-3 w-3" />
-                    Save
-                  </button>
-                  <button
-                    onClick={handleEditCancel}
-                    disabled={editLoading}
-                    className="flex items-center gap-1 text-[10px] text-destructive hover:text-destructive-hover font-medium transition disabled:opacity-50 cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                    Cancel
-                  </button>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        {/* Left Side: Navigation Sidebar Menu */}
+        <div className="md:col-span-1 flex flex-col gap-1.5">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-start gap-3 p-3 rounded-xl transition text-left cursor-pointer border ${
+                  isActive
+                    ? "bg-primary/5 border-primary/20 text-foreground shadow-sm font-medium"
+                    : "border-transparent hover:bg-hover hover:text-foreground text-muted-foreground"
+                }`}
+              >
+                <Icon className={`h-4.5 w-4.5 mt-0.5 shrink-0 transition-colors ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold">{tab.label}</div>
+                  <div className="text-[9px] opacity-75 mt-0.5 truncate">{tab.desc}</div>
                 </div>
-              )}
-            </div>
-
-            <div className="flex flex-col items-center text-center space-y-3 pb-3 border-b border-border">
-              <div className="h-16 w-16 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center text-xl font-bold text-primary animate-in zoom-in-75 duration-300">
-                {profile?.first_name?.slice(0, 1).toUpperCase()}{profile?.last_name?.slice(0, 1).toUpperCase() || "DV"}
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">{profile?.full_name || "Developer"}</h3>
-                <span className="inline-block text-[10px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 mt-1 capitalize">
-                  {profile?.role || "admin"}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3.5 pt-1">
-              {/* First Name */}
-              <div className="flex flex-col gap-1.5 text-xs">
-                <div className="flex items-center gap-2.5 text-muted-foreground">
-                  <User className="h-4 w-4 shrink-0" />
-                  <span className="text-[10px] text-muted-foreground">First Name</span>
-                </div>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={editFirstName}
-                    onChange={(e) => setEditFirstName(e.target.value)}
-                    disabled={editLoading}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  />
-                ) : (
-                  <div className="text-foreground truncate font-medium pl-[26px]">{profile?.first_name}</div>
-                )}
-              </div>
-
-              {/* Last Name */}
-              <div className="flex flex-col gap-1.5 text-xs">
-                <div className="flex items-center gap-2.5 text-muted-foreground">
-                  <User className="h-4 w-4 shrink-0" />
-                  <span className="text-[10px] text-muted-foreground">Last Name</span>
-                </div>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={editLastName}
-                    onChange={(e) => setEditLastName(e.target.value)}
-                    disabled={editLoading}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  />
-                ) : (
-                  <div className="text-foreground truncate font-medium pl-[26px]">{profile?.last_name}</div>
-                )}
-              </div>
-
-              {/* Email Address */}
-              <div className="flex flex-col gap-1.5 text-xs">
-                <div className="flex items-center gap-2.5 text-muted-foreground">
-                  <Mail className="h-4 w-4 shrink-0" />
-                  <span className="text-[10px] text-muted-foreground">Email Address</span>
-                </div>
-                {isEditing ? (
-                  <input
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    disabled={editLoading}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  />
-                ) : (
-                  <div className="text-foreground truncate font-medium pl-[26px]">{profile?.email}</div>
-                )}
-              </div>
-
-              {editError && (
-                <div className="text-[10px] text-destructive bg-destructive/10 border border-destructive/20 px-2 py-1.5 rounded-lg animate-in fade-in duration-100">
-                  {editError}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2.5 text-xs text-muted-foreground pt-1">
-                <Shield className="h-4 w-4 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] text-muted-foreground">Account Status</div>
-                  <div className="text-emerald-500 flex items-center gap-1 font-medium mt-0.5">
-                    <CheckCircle className="h-3 w-3" />
-                    Active
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Right Side: Theme Mode & Password Change Cards */}
-        <div className="md:col-span-2 space-y-6">
-          {/* Theme Mode Card */}
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-border">
-              <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <Sun className="h-4.5 w-4.5" />
+        {/* Right Side: Dynamic Content Panel */}
+        <div className="md:col-span-3">
+          {activeTab === "profile" && (
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between pb-4 border-b border-border">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                    <User className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Profile Details</h3>
+                    <p className="text-[10px] text-muted-foreground">Manage your personal information and contact details.</p>
+                  </div>
+                </div>
+                {!isEditing ? (
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-hover text-xs text-foreground font-medium transition cursor-pointer"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    Edit Profile
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleEditSave}
+                      disabled={editLoading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-hover text-xs font-medium transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      Save
+                    </button>
+                    <button
+                      onClick={handleEditCancel}
+                      disabled={editLoading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-hover text-xs text-muted-foreground hover:text-foreground font-medium transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Theme Mode</h3>
-                <p className="text-[10px] text-muted-foreground">Toggle between light and dark interface styles.</p>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                {/* Profile Summary Badge */}
+                <div className="flex flex-col items-center justify-center text-center p-5 border border-border/50 bg-background/30 rounded-xl space-y-3">
+                  <div className="h-20 w-20 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl font-bold text-primary shadow-sm animate-in zoom-in-75 duration-300">
+                    {profile?.first_name?.slice(0, 1).toUpperCase()}{profile?.last_name?.slice(0, 1).toUpperCase() || "DV"}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">{profile?.full_name || "Developer"}</h3>
+                    <span className="inline-block text-[10px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 mt-1.5 capitalize">
+                      {profile?.role || "admin"}
+                    </span>
+                  </div>
+                  
+                  <div className="w-full pt-4 border-t border-border/40 flex flex-col items-center">
+                    <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                      <span>Status: <span className="text-emerald-500 font-semibold">Active</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Form Fields */}
+                <div className="md:col-span-2 space-y-4">
+                  {/* First Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                    <label className="text-xs text-muted-foreground font-medium flex items-center gap-2">
+                      <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      First Name
+                    </label>
+                    <div className="sm:col-span-2">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editFirstName}
+                          onChange={(e) => setEditFirstName(e.target.value)}
+                          disabled={editLoading}
+                          className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                        />
+                      ) : (
+                        <div className="w-full bg-background/30 border border-border/40 px-3.5 py-2.5 rounded-lg text-xs text-foreground font-medium min-h-[38px] flex items-center">
+                          {profile?.first_name}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Last Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                    <label className="text-xs text-muted-foreground font-medium flex items-center gap-2">
+                      <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      Last Name
+                    </label>
+                    <div className="sm:col-span-2">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editLastName}
+                          onChange={(e) => setEditLastName(e.target.value)}
+                          disabled={editLoading}
+                          className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                        />
+                      ) : (
+                        <div className="w-full bg-background/30 border border-border/40 px-3.5 py-2.5 rounded-lg text-xs text-foreground font-medium min-h-[38px] flex items-center">
+                          {profile?.last_name}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Email Address */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                    <label className="text-xs text-muted-foreground font-medium flex items-center gap-2">
+                      <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      Email Address
+                    </label>
+                    <div className="sm:col-span-2">
+                      {isEditing ? (
+                        <input
+                          type="email"
+                          value={editEmail}
+                          onChange={(e) => setEditEmail(e.target.value)}
+                          disabled={editLoading}
+                          className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                        />
+                      ) : (
+                        <div className="w-full bg-background/30 border border-border/40 px-3.5 py-2.5 rounded-lg text-xs text-foreground font-medium min-h-[38px] flex items-center truncate">
+                          {profile?.email}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {editError && (
+                    <div className="text-[10px] text-destructive bg-destructive/10 border border-destructive/20 px-3 py-2 rounded-lg animate-in fade-in duration-100 flex items-center gap-1.5">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>{editError}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
+          )}
 
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => selectThemeScheme("light")}
-                className={`flex items-center justify-center gap-3 rounded-xl border p-4 transition text-left cursor-pointer ${
-                  !isDarkMode
-                    ? "border-primary/40 bg-primary/10 text-foreground shadow-md font-medium"
-                    : "border-border bg-background hover:border-border-strong text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Sun className="h-5 w-5 text-amber-500 shrink-0" />
+          {activeTab === "theme" && (
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <Sun className="h-4.5 w-4.5" />
+                </div>
                 <div>
-                  <div className="text-xs font-semibold">Light Mode</div>
-                  <div className="text-[9px] opacity-75">Clean & high-contrast</div>
+                  <h3 className="text-sm font-semibold text-foreground">Theme Mode</h3>
+                  <p className="text-[10px] text-muted-foreground">Toggle between light and dark interface styles.</p>
                 </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectThemeScheme("dark")}
-                className={`flex items-center justify-center gap-3 rounded-xl border p-4 transition text-left cursor-pointer ${
-                  isDarkMode
-                    ? "border-primary/40 bg-primary/10 text-foreground shadow-md font-medium"
-                    : "border-border bg-background hover:border-border-strong text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Moon className="h-5 w-5 text-indigo-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold">Dark Mode</div>
-                  <div className="text-[9px] opacity-75">Sleek & custom developer theme</div>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Change Password Card */}
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-border">
-              <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <Lock className="h-4.5 w-4.5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Change Password</h3>
-                <p className="text-[10px] text-muted-foreground">Update your account password safely.</p>
-              </div>
-            </div>
-
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
-                <label className="text-xs text-muted-foreground font-medium">Current Password</label>
-                <input
-                  type="password"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  placeholder="Enter current password"
-                  required
-                />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
-                <label className="text-xs text-muted-foreground font-medium">New Password</label>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  placeholder="Enter new password (min. 6 chars)"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
-                <label className="text-xs text-muted-foreground font-medium">Confirm New Password</label>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                  placeholder="Confirm new password"
-                  required
-                />
-              </div>
-
-              {errorMsg && (
-                <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/10 border border-destructive/20 px-4 py-3 rounded-lg animate-in fade-in duration-150">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {successMsg && (
-                <div className="flex items-center gap-2 text-xs text-[#22c55e] bg-[#22c55e]/10 border border-[#22c55e]/20 px-4 py-3 rounded-lg animate-in fade-in duration-150">
-                  <CheckCircle className="h-4 w-4 shrink-0" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
-
-              <div className="flex justify-end pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
-                  type="submit"
-                  disabled={resetLoading}
-                  className="rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white px-5 py-2.5 text-xs font-semibold shadow-md transition-all duration-150 cursor-pointer"
+                  type="button"
+                  onClick={() => selectThemeScheme("light")}
+                  className={`flex items-center gap-3.5 rounded-xl border p-4 transition text-left cursor-pointer ${
+                    !isDarkMode
+                      ? "border-primary/40 bg-primary/10 text-foreground shadow-md font-medium"
+                      : "border-border bg-background hover:border-border-strong text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  {resetLoading ? "Updating Password..." : "Update Password"}
+                  <Sun className="h-5 w-5 text-amber-500 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Light Mode</div>
+                    <div className="text-[9px] opacity-75 mt-0.5">Clean & warm cream aesthetic</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectThemeScheme("dark")}
+                  className={`flex items-center gap-3.5 rounded-xl border p-4 transition text-left cursor-pointer ${
+                    isDarkMode
+                      ? "border-primary/40 bg-primary/10 text-foreground shadow-md font-medium"
+                      : "border-border bg-background hover:border-border-strong text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Moon className="h-5 w-5 text-indigo-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Dark Mode</div>
+                    <div className="text-[9px] opacity-75 mt-0.5">Sleek & developer dark theme</div>
+                  </div>
                 </button>
               </div>
-            </form>
-          </div>
+            </div>
+          )}
+
+          {activeTab === "security" && (
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <Lock className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Change Password</h3>
+                  <p className="text-[10px] text-muted-foreground">Update your account password safely.</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                  <label className="text-xs text-muted-foreground font-medium">Current Password</label>
+                  <input
+                    type="password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                    placeholder="Enter current password"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                  <label className="text-xs text-muted-foreground font-medium">New Password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                    placeholder="Enter new password (min. 6 chars)"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 items-center">
+                  <label className="text-xs text-muted-foreground font-medium">Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
+                    placeholder="Confirm new password"
+                    required
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/10 border border-destructive/20 px-4 py-3 rounded-lg animate-in fade-in duration-150">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                {successMsg && (
+                  <div className="flex items-center gap-2 text-xs text-[#22c55e] bg-[#22c55e]/10 border border-[#22c55e]/20 px-4 py-3 rounded-lg animate-in fade-in duration-150">
+                    <CheckCircle className="h-4 w-4 shrink-0" />
+                    <span>{successMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white px-5 py-2.5 text-xs font-semibold shadow-md transition-all duration-150 cursor-pointer"
+                  >
+                    {resetLoading ? "Updating Password..." : "Update Password"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
       </div>
     </div>

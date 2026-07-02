@@ -11,6 +11,7 @@ import {
   Database,
   GitCompare,
   History,
+  Layout,
   Loader2,
   Network,
   Plug,
@@ -18,9 +19,17 @@ import {
   Sparkles,
   X,
   Zap,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  BookOpen,
+  FileCode,
+  Cpu,
 } from "lucide-react";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
+import { useMigrationsStore } from "@/stores/migrations.store";
 import { ChatPanel as ChatPage } from "@/components/chat/ChatPanel";
 import { useChatThreadStore } from "@/stores/chat-thread.store";
 import { useConnectionStore } from "@/stores/connection.store";
@@ -107,10 +116,12 @@ function useWorkspaceState(proposal: AIGenerationOutput | null): WorkspaceState 
 function ArchitectWorkspace() {
   const [tab, setTab] = useState<TabKey>("simulator");
   const [chatOpen, setChatOpen] = useState(true);
+  const [workspaceOpen, setWorkspaceOpen] = useState(true);
   const proposal = useLatestProposal();
   const state = useWorkspaceState(proposal);
 
   const activeConnectionId = useConnectionStore((s) => s.activeConnectionId);
+  const active = useConnectionStore((s) => s.connections.find((c) => c.id === activeConnectionId) ?? null);
   const perfData = useConnectionStore((s) => activeConnectionId ? s.performanceCache[activeConnectionId] : null);
   const historyData = useConnectionStore((s) => activeConnectionId ? s.historyCache[activeConnectionId] : null);
   const schema = useConnectionStore((s) => activeConnectionId ? s.schemaCache[activeConnectionId] ?? null : null);
@@ -119,8 +130,12 @@ function ArchitectWorkspace() {
     <div className="flex h-full min-h-0 w-full">
       <aside
         className={cn(
-          "border-r border-white/8 flex flex-col min-h-0 transition-all duration-300 overflow-hidden",
-          chatOpen ? "w-[44%] min-w-[380px]" : "w-0 min-w-0",
+          "flex flex-col min-h-0 transition-all duration-300 overflow-hidden",
+          chatOpen
+            ? workspaceOpen
+              ? "w-[44%] min-w-[380px] border-r border-white/8"
+              : "w-full border-r-0"
+            : "w-0 min-w-0 border-r-0",
         )}
       >
         {chatOpen && (
@@ -129,14 +144,28 @@ function ArchitectWorkspace() {
               <div className="flex items-center gap-2 text-sm font-semibold text-[#e6edf3]">
                 <Bot className="h-4 w-4 text-[#3b82f6]" /> AI Architect
               </div>
-              <button
-                type="button"
-                onClick={() => setChatOpen(false)}
-                className="text-[#8b949e] hover:text-[#e6edf3]"
-                aria-label="Hide chat"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceOpen((v) => !v)}
+                  className="text-xs flex items-center gap-1.5 px-2.5 py-1 rounded border border-white/10 text-[#8b949e] hover:text-[#e6edf3] hover:border-white/20 transition cursor-pointer"
+                  title={workspaceOpen ? "Hide Architect Workspace" : "Show Architect Workspace"}
+                >
+                  <Layout className="h-3.5 w-3.5" />
+                  <span className="text-[10px] font-medium">{workspaceOpen ? "Hide Architect Workspace" : "Show Architect Workspace"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChatOpen(false);
+                    setWorkspaceOpen(true);
+                  }}
+                  className="text-[#8b949e] hover:text-[#e6edf3] p-1.5 rounded hover:bg-white/5 transition cursor-pointer"
+                  aria-label="Hide chat"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 min-h-0 [&>div]:max-w-none [&>div]:px-0">
               <ChatPage />
@@ -145,7 +174,7 @@ function ArchitectWorkspace() {
         )}
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+      <div className={cn("flex-1 min-w-0 flex flex-col overflow-hidden", !workspaceOpen && "hidden")}>
         <div className="px-8 pt-6 pb-3 flex items-center justify-between gap-3">
           <div>
             <h1 className="page-title text-2xl md:text-3xl">Architect Workspace</h1>
@@ -218,7 +247,7 @@ function ArchitectWorkspace() {
 
           {/* Tab content */}
           <div className="w-full">
-            {renderTab(tab, state, proposal, perfData, historyData, schema)}
+            {renderTab(tab, state, proposal, perfData, historyData, schema, active)}
           </div>
         </div>
       </div>
@@ -257,20 +286,72 @@ function EmptyState({
   );
 }
 
-function AnalyzingState({ steps }: { steps: string[] }) {
+function AnalyzingState() {
+  const [currentStep, setCurrentStep] = useState(0);
+
+  useEffect(() => {
+    const intervals = [2500, 3000, 2500, 4000];
+    let step = 0;
+    
+    const next = () => {
+      if (step < 3) {
+        step++;
+        setCurrentStep(step);
+        timer = setTimeout(next, intervals[step]);
+      }
+    };
+    
+    let timer = setTimeout(next, intervals[0]);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const stepsList = [
+    "Building dependency graph…",
+    "Analyzing database schema…",
+    "Inspecting repository structure…",
+    "Generating migration & risk report…",
+  ];
+
   return (
-    <div className="glass-card p-6">
-      <div className="flex items-center gap-2 text-sm font-semibold text-[#e6edf3] mb-3">
-        <Loader2 className="h-4 w-4 animate-spin text-[#3b82f6]" />
-        Analyzing…
+    <div className="glass-card p-6 space-y-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[#e6edf3] pb-2 border-b border-white/5">
+        <Cpu className="h-4 w-4 animate-spin text-[#3b82f6]" />
+        SchemaPilot Agent Workspace Live Stream
       </div>
-      <ul className="space-y-1.5">
-        {steps.map((s) => (
-          <li key={s} className="flex items-center gap-2 text-xs text-[#c9d1d9]">
-            <Shimmer />
-            <span>{s}</span>
-          </li>
-        ))}
+      <ul className="space-y-3">
+        {stepsList.map((s, idx) => {
+          const isCompleted = idx < currentStep;
+          const isActive = idx === currentStep;
+          const isPending = idx > currentStep;
+          
+          return (
+            <li key={s} className="flex items-center gap-2.5 text-xs transition-all duration-300">
+              {isCompleted && (
+                <div className="h-4 w-4 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-[9px] shrink-0">
+                  ✓
+                </div>
+              )}
+              {isActive && (
+                <div className="h-4 w-4 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0">
+                  <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-ping" />
+                </div>
+              )}
+              {isPending && (
+                <div className="h-4 w-4 rounded-full bg-white/5 border border-white/8 flex items-center justify-center text-[#8b949e] font-semibold text-[8px] shrink-0">
+                  {idx + 1}
+                </div>
+              )}
+              <span className={cn(
+                "transition-colors",
+                isCompleted && "text-emerald-400 font-medium",
+                isActive && "text-[#e6edf3] font-semibold",
+                isPending && "text-[#8b949e]/60"
+              )}>
+                {s}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -285,14 +366,7 @@ function Shimmer() {
 function EmptySqlPanel({ state }: { state: WorkspaceState }) {
   if (state === "analyzing") {
     return (
-      <AnalyzingState
-        steps={[
-          "Building dependency graph…",
-          "Analyzing schema…",
-          "Scanning repository…",
-          "Generating migration…",
-        ]}
-      />
+      <AnalyzingState />
     );
   }
   return (
@@ -319,24 +393,18 @@ function renderTab(
   proposal: AIGenerationOutput | null,
   perfData: any,
   historyData: any,
-  schema: any
+  schema: any,
+  active: any
 ) {
   if (state === "analyzing") {
     return (
-      <AnalyzingState
-        steps={[
-          "Building dependency graph…",
-          "Analyzing schema…",
-          "Scanning repository…",
-          "Generating migration…",
-        ]}
-      />
+      <AnalyzingState />
     );
   }
 
   switch (tab) {
     case "simulator":
-      return proposal ? <RiskTab p={proposal} /> : (
+      return proposal ? <RiskTab p={proposal} active={active} /> : (
         <EmptyState
           icon={Zap}
           title="Waiting for migration…"
@@ -462,15 +530,113 @@ function StatCard({
 
 /* ----------------------- Proposal-driven tab content ----------------------- */
 
-function RiskTab({ p }: { p: AIGenerationOutput }) {
+interface RiskTabProps {
+  p: AIGenerationOutput;
+  active: any;
+}
+
+function RiskTab({ p, active }: RiskTabProps) {
   const risks = p.potentialRisks || [];
   const locks = p.lockingWarnings || [];
   const score = Math.round((p.confidenceScore ?? 0) * 100);
   const tone: "good" | "warn" | "bad" =
     risks.length === 0 ? "good" : risks.length > 2 ? "bad" : "warn";
 
+  // State to manage collapsible reasoning artifacts
+  const [open, setOpen] = useState({
+    migration: true,
+    risks: true,
+    er: false,
+    doc: false,
+  });
+
+  const [applying, setApplying] = useState(false);
+  const [sqlTab, setSqlTab] = useState<"up" | "down">("up");
+
+  const toggle = (section: keyof typeof open) => {
+    setOpen((prev) => ({ ...prev, [section]: !prev[section] }));
+  };
+
+  const handleCopy = async (sql: string) => {
+    if (!sql) return;
+    try {
+      const { copyToClipboard } = await import("@/lib/utils");
+      const success = await copyToClipboard(sql);
+      if (success) toast.success("SQL copied to clipboard");
+    } catch {
+      toast.error("Copy failed");
+    }
+  };
+
+  const handleDownload = () => {
+    try {
+      const upBlob = new Blob([p.migrationSql], { type: "text/plain" });
+      const upUrl = URL.createObjectURL(upBlob);
+      const a = document.createElement("a");
+      a.href = upUrl;
+      a.download = "migration_up.sql";
+      a.click();
+      URL.revokeObjectURL(upUrl);
+      toast.success("Download started");
+    } catch {
+      toast.error("Download failed");
+    }
+  };
+
+  const applyMigration = async () => {
+    if (!p.migrationSql || !active) return;
+    if ((active.dbType ?? "postgresql") !== "postgresql") {
+      toast.error("Apply is currently supported only for PostgreSQL connections");
+      return;
+    }
+    if (!confirm(`Run forward migration against connection "${active.label}"?`)) return;
+    
+    setApplying(true);
+    try {
+      const res = await fetch("/api/github/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: active.host,
+          port: active.port,
+          database: active.database,
+          username: active.username,
+          password: active.password || "",
+          sslMode: active.sslMode,
+          sql: p.migrationSql,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success("Migration applied successfully!");
+        
+        // Add to history center database
+        const store = useMigrationsStore.getState();
+        await store.add({
+          connectionId: active.id,
+          connectionLabel: active.label,
+          prompt: "AI Proposal Applied",
+          status: "applied",
+          output: p,
+        });
+
+        // Trigger schema re-sync
+        const connStore = useConnectionStore.getState();
+        void connStore.fetchHistory(active.id);
+      } else {
+        toast.error("Apply failed", { description: json.error });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error("Network error", { description: msg });
+    } finally {
+      setApplying(false);
+    }
+  };
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Top Quick Status summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <StatCard
           label="Risks Detected"
@@ -480,13 +646,7 @@ function RiskTab({ p }: { p: AIGenerationOutput }) {
           hint={risks.length === 0 ? "No risks flagged" : "Review below"}
         />
         <StatCard
-          label="Locking Warnings"
-          value={String(locks.length)}
-          tone={locks.length === 0 ? "good" : "warn"}
-          icon={ShieldCheck}
-        />
-        <StatCard
-          label="Confidence"
+          label="Confidence Rate"
           value={`${score}%`}
           tone={score >= 80 ? "good" : score >= 50 ? "warn" : "bad"}
           icon={Sparkles}
@@ -496,40 +656,213 @@ function RiskTab({ p }: { p: AIGenerationOutput }) {
           value={String((p.affectedTables || []).length)}
           icon={Database}
         />
-        <StatCard
-          label="Rollback"
-          value={p.rollbackSql ? "Available" : "Missing"}
-          tone={p.rollbackSql ? "good" : "bad"}
-          icon={CheckCircle2}
-        />
-        <StatCard
-          label="Conventions"
-          value={String((p.conventionsDetected || []).length)}
-          icon={ShieldCheck}
-        />
       </div>
-      {risks.length > 0 && (
-        <div className="glass-card p-4">
-          <div className="text-xs font-semibold text-[#e6edf3] mb-2">Potential Risks</div>
-          <ul className="text-xs text-[#c9d1d9] list-disc pl-4 space-y-1">
-            {risks.map((r, i) => <li key={i}>{r}</li>)}
-          </ul>
-        </div>
-      )}
-      {locks.length > 0 && (
-        <div className="glass-card p-4">
-          <div className="text-xs font-semibold text-[#e6edf3] mb-2">Locking</div>
-          <ul className="text-xs text-[#c9d1d9] list-disc pl-4 space-y-1">
-            {locks.map((r, i) => <li key={i}>{r}</li>)}
-          </ul>
-        </div>
-      )}
-      {p.analysis && (
-        <div className="glass-card p-4">
-          <div className="text-xs font-semibold text-[#e6edf3] mb-2">Analysis</div>
-          <p className="text-xs text-[#c9d1d9] whitespace-pre-wrap">{p.analysis}</p>
-        </div>
-      )}
+
+      {/* Artifact 1: Proposed Migration (Up/Down) */}
+      <div className="border border-white/8 bg-white/2 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle("migration")}
+          className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#e6edf3] bg-white/3 border-b border-white/5 hover:bg-white/5 transition"
+        >
+          <div className="flex items-center gap-2">
+            <FileCode className="h-4 w-4 text-blue-400" />
+            <span>Artifact: Migration SQL scripts (forward / rollback)</span>
+          </div>
+          {open.migration ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {open.migration && (
+          <div className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSqlTab("up")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-[10px] font-medium border transition",
+                    sqlTab === "up"
+                      ? "bg-blue-500/10 border-blue-500/30 text-blue-400 font-bold"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Forward (Up)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSqlTab("down")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-[10px] font-medium border transition",
+                    sqlTab === "down"
+                      ? "bg-blue-500/10 border-blue-500/30 text-blue-400 font-bold"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Rollback (Down)
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopy(sqlTab === "up" ? p.migrationSql : p.rollbackSql || "")}
+                  className="flex items-center gap-1 px-2 py-1 rounded bg-[#161b22] border border-white/8 hover:bg-[#1f2937] text-[9px] font-medium transition cursor-pointer"
+                >
+                  <Copy className="h-3 w-3" /> Copy
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="flex items-center gap-1 px-2 py-1 rounded bg-[#161b22] border border-white/8 hover:bg-[#1f2937] text-[9px] font-medium transition cursor-pointer"
+                >
+                  <Download className="h-3 w-3" /> Download
+                </button>
+                {active && (
+                  <button
+                    type="button"
+                    onClick={applyMigration}
+                    disabled={applying}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-white hover:bg-primary-hover text-[9px] font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    {applying ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                    Apply SQL
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <MonacoEditor
+              value={sqlTab === "up" ? p.migrationSql : p.rollbackSql || "-- Rollback script not provided."}
+              onChange={() => {}}
+              language="sql"
+              height="200px"
+              filename={sqlTab === "up" ? "proposed_migration.sql" : "rollback_migration.sql"}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Artifact 2: Risk & Availability Report */}
+      <div className="border border-white/8 bg-white/2 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle("risks")}
+          className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#e6edf3] bg-white/3 border-b border-white/5 hover:bg-white/5 transition"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-[#f59e0b]" />
+            <span>Artifact: Risk analysis & availability report</span>
+            {risks.length > 0 && (
+              <span className="text-[9px] bg-red-500/10 border border-red-500/20 text-red-400 px-1.5 py-0.25 rounded font-mono ml-2">
+                {risks.length} threats
+              </span>
+            )}
+          </div>
+          {open.risks ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {open.risks && (
+          <div className="p-4 space-y-3">
+            {risks.length === 0 && locks.length === 0 ? (
+              <div className="text-xs text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4" /> No migration risks flagged. The script appears to be fully online-safe!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {risks.length > 0 && (
+                  <div>
+                    <div className="text-[10px] uppercase font-semibold text-red-400 tracking-wider mb-1.5">Potential Threats</div>
+                    <ul className="text-xs text-[#c9d1d9] list-disc pl-4 space-y-1">
+                      {risks.map((r, i) => <li key={i}>{r}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {locks.length > 0 && (
+                  <div>
+                    <div className="text-[10px] uppercase font-semibold text-amber-400 tracking-wider mb-1.5">Locking & Availability Warnings</div>
+                    <ul className="text-xs text-[#c9d1d9] list-disc pl-4 space-y-1">
+                      {locks.map((r, i) => <li key={i}>{r}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {p.conventionsDetected && p.conventionsDetected.length > 0 && (
+              <div className="pt-2 border-t border-white/5 mt-2">
+                <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1.5">Conventions Applied</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {p.conventionsDetected.map((c, i) => (
+                    <span key={i} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 border border-white/8 text-muted-foreground">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Artifact 3: ER Schema Delta */}
+      <div className="border border-white/8 bg-white/2 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle("er")}
+          className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#e6edf3] bg-white/3 border-b border-white/5 hover:bg-white/5 transition"
+        >
+          <div className="flex items-center gap-2">
+            <GitCompare className="h-4 w-4 text-emerald-400" />
+            <span>Artifact: ER diagram delta & schema modified</span>
+            <span className="text-[9px] bg-white/5 border border-white/8 text-[#8b949e] px-1.5 py-0.25 rounded font-mono ml-2">
+              {(p.affectedTables || []).length} tables
+            </span>
+          </div>
+          {open.er ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {open.er && (
+          <div className="p-4 space-y-3 text-xs">
+            <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1.5">Affected Tables & Collections</div>
+            <div className="flex flex-wrap gap-2">
+              {(p.affectedTables || []).map((t, idx) => (
+                <span key={idx} className="px-2.5 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 font-mono font-medium">
+                  {t}
+                </span>
+              ))}
+            </div>
+
+            {p.createdDetails && p.createdDetails.length > 0 && (
+              <div className="mt-3">
+                <div className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-1.5">Details</div>
+                <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
+                  {p.createdDetails.map((d, i) => (
+                    <li key={i}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Artifact 4: Documentation & Analysis */}
+      <div className="border border-white/8 bg-white/2 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle("doc")}
+          className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#e6edf3] bg-white/3 border-b border-white/5 hover:bg-white/5 transition"
+        >
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-purple-400" />
+            <span>Artifact: AI explanation & architectural rationale</span>
+          </div>
+          {open.doc ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {open.doc && (
+          <div className="p-4">
+            <p className="text-xs text-[#c9d1d9] leading-relaxed whitespace-pre-wrap font-sans">
+              {p.analysis || "No analysis description generated by the agent."}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

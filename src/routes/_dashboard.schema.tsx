@@ -126,7 +126,7 @@ function SchemaPage() {
       <div className="flex-1 overflow-auto p-6 space-y-6">
         {profile && <ConventionBadge profile={profile} />}
         {selected ? (
-          <TableDetail table={selected} />
+          <TableDetail table={selected} allTables={schema?.tables} />
         ) : (
           <div className="text-sm text-[#8b949e]">
             {schema ? "Select a table to inspect." : "Sync the schema to begin."}

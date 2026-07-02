@@ -8,7 +8,6 @@ const NAV = [
   { to: "/connections", label: "Connections", icon: Database },
   { to: "/schema", label: "Schema", icon: Table2 },
   { to: "/architect", label: "Architect AI", icon: Sparkles },
-  { to: "/chat", label: "Chat", icon: Sparkles },
   { to: "/github", label: "GitHub Import", icon: GitBranch },
   { to: "/history", label: "History", icon: History },
 ] as const;

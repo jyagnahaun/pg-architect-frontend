@@ -57,7 +57,11 @@ const initial: Omit<ConnectionEntry, "id"> = {
   snowflakeRole: "",
 };
 
-export function ConnectionForm() {
+interface ConnectionFormProps {
+  onSuccess?: () => void;
+}
+
+export function ConnectionForm({ onSuccess }: ConnectionFormProps) {
   const [form, setForm] = useState<Omit<ConnectionEntry, "id">>(initial);
   const [testing, setTesting] = useState(false);
   const addConnection = useConnectionStore((s) => s.addConnection);
@@ -178,6 +182,7 @@ export function ConnectionForm() {
       addConnection({ ...form, pgVersion: json.data.pgVersion });
       toast.success("Connection verified", { description: json.data.pgVersion });
       setForm(initial);
+      if (onSuccess) onSuccess();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       toast.error("Test failed", { description: msg });

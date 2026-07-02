@@ -21,6 +21,7 @@ interface MigrationsState {
   add: (entry: Omit<MigrationHistoryEntry, "id" | "createdAt">) => Promise<string>;
   remove: (id: string) => Promise<void>;
   clear: () => Promise<void>;
+  updateStatus: (id: string, status: string, appliedAt?: string | null) => Promise<void>;
 }
 
 export const useMigrationsStore = create<MigrationsState>()(
@@ -94,6 +95,28 @@ export const useMigrationsStore = create<MigrationsState>()(
           });
         } catch (err) {
           console.error("Failed to clear migration history from database:", err);
+        }
+      },
+      updateStatus: async (id, status, appliedAt = null) => {
+        try {
+          const res = await apiClient.patch(`/migrations/${id}`, { status, appliedAt });
+          if (res.data?.success) {
+            set((state) => {
+              const entry = state.entries.find((e) => e.id === id);
+              if (entry) {
+                entry.status = status;
+              }
+            });
+          }
+        } catch (err) {
+          console.error("Failed to update migration status on backend:", err);
+          // Fallback to local state if backend is offline
+          set((state) => {
+            const entry = state.entries.find((e) => e.id === id);
+            if (entry) {
+              entry.status = status;
+            }
+          });
         }
       },
     })),
