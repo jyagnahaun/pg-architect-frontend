@@ -138,8 +138,8 @@ export function TableDetail({ table, allTables = [] }: Props) {
               {table.columns.map((c) => (
                 <tr key={c.name} className="hover:bg-white/2 transition-colors">
                   <td className="py-2.5 font-mono text-xs text-foreground flex items-center gap-1.5">
-                    {c.isPrimaryKey && <Key className="h-3.5 w-3.5 text-[#f59e0b]" title="Primary Key" />}
-                    {c.isForeignKey && <Link2 className="h-3.5 w-3.5 text-[#3b82f6]" title="Foreign Key" />}
+                    {c.isPrimaryKey && <Key className="h-3.5 w-3.5 text-[#f59e0b]" aria-label="Primary Key" />}
+                    {c.isForeignKey && <Link2 className="h-3.5 w-3.5 text-[#3b82f6]" aria-label="Foreign Key" />}
                     <span className={cn(c.isPrimaryKey && "text-[#f59e0b] font-semibold")}>
                       {c.name}
                     </span>

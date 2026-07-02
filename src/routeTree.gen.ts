@@ -19,6 +19,7 @@ import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.histor
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
+import { Route as DashboardArchitectIndexRouteImport } from './routes/_dashboard.architect.index'
 import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
 import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
 import { Route as ApiGithubApplyRouteImport } from './routes/api/github/apply'
@@ -29,6 +30,13 @@ import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
 import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
+import { Route as DashboardArchitectSecurityRouteImport } from './routes/_dashboard.architect.security'
+import { Route as DashboardArchitectRepositoryRouteImport } from './routes/_dashboard.architect.repository'
+import { Route as DashboardArchitectQueryRouteImport } from './routes/_dashboard.architect.query'
+import { Route as DashboardArchitectMigrationRouteImport } from './routes/_dashboard.architect.migration'
+import { Route as DashboardArchitectDocsRouteImport } from './routes/_dashboard.architect.docs'
+import { Route as DashboardArchitectDatabaseRouteImport } from './routes/_dashboard.architect.database'
+import { Route as DashboardArchitectBackendRouteImport } from './routes/_dashboard.architect.backend'
 import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
 import { Route as ApiGithubOauthCallbackRouteImport } from './routes/api/github/oauth/callback'
 
@@ -81,6 +89,11 @@ const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
   path: '/architect',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardArchitectIndexRoute = DashboardArchitectIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardArchitectRoute,
+} as any)
 const ApiGithubScanRoute = ApiGithubScanRouteImport.update({
   id: '/api/github/scan',
   path: '/api/github/scan',
@@ -131,6 +144,46 @@ const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
   path: '/api/ai/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardArchitectSecurityRoute =
+  DashboardArchitectSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectRepositoryRoute =
+  DashboardArchitectRepositoryRouteImport.update({
+    id: '/repository',
+    path: '/repository',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectQueryRoute = DashboardArchitectQueryRouteImport.update({
+  id: '/query',
+  path: '/query',
+  getParentRoute: () => DashboardArchitectRoute,
+} as any)
+const DashboardArchitectMigrationRoute =
+  DashboardArchitectMigrationRouteImport.update({
+    id: '/migration',
+    path: '/migration',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectDocsRoute = DashboardArchitectDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => DashboardArchitectRoute,
+} as any)
+const DashboardArchitectDatabaseRoute =
+  DashboardArchitectDatabaseRouteImport.update({
+    id: '/database',
+    path: '/database',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectBackendRoute =
+  DashboardArchitectBackendRouteImport.update({
+    id: '/backend',
+    path: '/backend',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
 const ApiGithubOauthStartRoute = ApiGithubOauthStartRouteImport.update({
   id: '/api/github/oauth/start',
   path: '/api/github/oauth/start',
@@ -145,13 +198,20 @@ const ApiGithubOauthCallbackRoute = ApiGithubOauthCallbackRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/architect': typeof DashboardArchitectRoute
+  '/architect': typeof DashboardArchitectRouteWithChildren
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
+  '/architect/backend': typeof DashboardArchitectBackendRoute
+  '/architect/database': typeof DashboardArchitectDatabaseRoute
+  '/architect/docs': typeof DashboardArchitectDocsRoute
+  '/architect/migration': typeof DashboardArchitectMigrationRoute
+  '/architect/query': typeof DashboardArchitectQueryRoute
+  '/architect/repository': typeof DashboardArchitectRepositoryRoute
+  '/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -162,19 +222,26 @@ export interface FileRoutesByFullPath {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/architect/': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/architect': typeof DashboardArchitectRoute
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
+  '/architect/backend': typeof DashboardArchitectBackendRoute
+  '/architect/database': typeof DashboardArchitectDatabaseRoute
+  '/architect/docs': typeof DashboardArchitectDocsRoute
+  '/architect/migration': typeof DashboardArchitectMigrationRoute
+  '/architect/query': typeof DashboardArchitectQueryRoute
+  '/architect/repository': typeof DashboardArchitectRepositoryRoute
+  '/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -185,6 +252,7 @@ export interface FileRoutesByTo {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/architect': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
@@ -193,13 +261,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
-  '/_dashboard/architect': typeof DashboardArchitectRoute
+  '/_dashboard/architect': typeof DashboardArchitectRouteWithChildren
   '/_dashboard/connections': typeof DashboardConnectionsRoute
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/profile': typeof DashboardProfileRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
+  '/_dashboard/architect/backend': typeof DashboardArchitectBackendRoute
+  '/_dashboard/architect/database': typeof DashboardArchitectDatabaseRoute
+  '/_dashboard/architect/docs': typeof DashboardArchitectDocsRoute
+  '/_dashboard/architect/migration': typeof DashboardArchitectMigrationRoute
+  '/_dashboard/architect/query': typeof DashboardArchitectQueryRoute
+  '/_dashboard/architect/repository': typeof DashboardArchitectRepositoryRoute
+  '/_dashboard/architect/security': typeof DashboardArchitectSecurityRoute
   '/api/ai/generate': typeof ApiAiGenerateRoute
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -210,6 +285,7 @@ export interface FileRoutesById {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/_dashboard/architect/': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
 }
@@ -225,6 +301,13 @@ export interface FileRouteTypes {
     | '/profile'
     | '/schema'
     | '/api/chat'
+    | '/architect/backend'
+    | '/architect/database'
+    | '/architect/docs'
+    | '/architect/migration'
+    | '/architect/query'
+    | '/architect/repository'
+    | '/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
     | '/api/auth/login'
@@ -235,19 +318,26 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/architect/'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/architect'
     | '/connections'
     | '/github'
     | '/history'
     | '/profile'
     | '/schema'
     | '/api/chat'
+    | '/architect/backend'
+    | '/architect/database'
+    | '/architect/docs'
+    | '/architect/migration'
+    | '/architect/query'
+    | '/architect/repository'
+    | '/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
     | '/api/auth/login'
@@ -258,6 +348,7 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/architect'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
   id:
@@ -272,6 +363,13 @@ export interface FileRouteTypes {
     | '/_dashboard/profile'
     | '/_dashboard/schema'
     | '/api/chat'
+    | '/_dashboard/architect/backend'
+    | '/_dashboard/architect/database'
+    | '/_dashboard/architect/docs'
+    | '/_dashboard/architect/migration'
+    | '/_dashboard/architect/query'
+    | '/_dashboard/architect/repository'
+    | '/_dashboard/architect/security'
     | '/api/ai/generate'
     | '/api/ai/summary'
     | '/api/auth/login'
@@ -282,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/_dashboard/architect/'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
   fileRoutesById: FileRoutesById
@@ -377,6 +476,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/architect/': {
+      id: '/_dashboard/architect/'
+      path: '/'
+      fullPath: '/architect/'
+      preLoaderRoute: typeof DashboardArchitectIndexRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
     '/api/github/scan': {
       id: '/api/github/scan'
       path: '/api/github/scan'
@@ -447,6 +553,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_dashboard/architect/security': {
+      id: '/_dashboard/architect/security'
+      path: '/security'
+      fullPath: '/architect/security'
+      preLoaderRoute: typeof DashboardArchitectSecurityRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/repository': {
+      id: '/_dashboard/architect/repository'
+      path: '/repository'
+      fullPath: '/architect/repository'
+      preLoaderRoute: typeof DashboardArchitectRepositoryRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/query': {
+      id: '/_dashboard/architect/query'
+      path: '/query'
+      fullPath: '/architect/query'
+      preLoaderRoute: typeof DashboardArchitectQueryRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/migration': {
+      id: '/_dashboard/architect/migration'
+      path: '/migration'
+      fullPath: '/architect/migration'
+      preLoaderRoute: typeof DashboardArchitectMigrationRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/docs': {
+      id: '/_dashboard/architect/docs'
+      path: '/docs'
+      fullPath: '/architect/docs'
+      preLoaderRoute: typeof DashboardArchitectDocsRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/database': {
+      id: '/_dashboard/architect/database'
+      path: '/database'
+      fullPath: '/architect/database'
+      preLoaderRoute: typeof DashboardArchitectDatabaseRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/backend': {
+      id: '/_dashboard/architect/backend'
+      path: '/backend'
+      fullPath: '/architect/backend'
+      preLoaderRoute: typeof DashboardArchitectBackendRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
     '/api/github/oauth/start': {
       id: '/api/github/oauth/start'
       path: '/api/github/oauth/start'
@@ -464,8 +619,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DashboardArchitectRouteChildren {
+  DashboardArchitectBackendRoute: typeof DashboardArchitectBackendRoute
+  DashboardArchitectDatabaseRoute: typeof DashboardArchitectDatabaseRoute
+  DashboardArchitectDocsRoute: typeof DashboardArchitectDocsRoute
+  DashboardArchitectMigrationRoute: typeof DashboardArchitectMigrationRoute
+  DashboardArchitectQueryRoute: typeof DashboardArchitectQueryRoute
+  DashboardArchitectRepositoryRoute: typeof DashboardArchitectRepositoryRoute
+  DashboardArchitectSecurityRoute: typeof DashboardArchitectSecurityRoute
+  DashboardArchitectIndexRoute: typeof DashboardArchitectIndexRoute
+}
+
+const DashboardArchitectRouteChildren: DashboardArchitectRouteChildren = {
+  DashboardArchitectBackendRoute: DashboardArchitectBackendRoute,
+  DashboardArchitectDatabaseRoute: DashboardArchitectDatabaseRoute,
+  DashboardArchitectDocsRoute: DashboardArchitectDocsRoute,
+  DashboardArchitectMigrationRoute: DashboardArchitectMigrationRoute,
+  DashboardArchitectQueryRoute: DashboardArchitectQueryRoute,
+  DashboardArchitectRepositoryRoute: DashboardArchitectRepositoryRoute,
+  DashboardArchitectSecurityRoute: DashboardArchitectSecurityRoute,
+  DashboardArchitectIndexRoute: DashboardArchitectIndexRoute,
+}
+
+const DashboardArchitectRouteWithChildren =
+  DashboardArchitectRoute._addFileChildren(DashboardArchitectRouteChildren)
+
 interface DashboardRouteChildren {
-  DashboardArchitectRoute: typeof DashboardArchitectRoute
+  DashboardArchitectRoute: typeof DashboardArchitectRouteWithChildren
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
@@ -474,7 +654,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardArchitectRoute: DashboardArchitectRoute,
+  DashboardArchitectRoute: DashboardArchitectRouteWithChildren,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
@@ -507,13 +687,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
