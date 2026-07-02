@@ -14,7 +14,8 @@ export function SpecialistPlaceholder({
   sections?: { title: string; body: string }[];
 }) {
   const Icon = s.icon;
-  return (
+  const knowledge = useProjectKnowledgeStore((k) => k.knowledge);
+
     <div className="h-full overflow-auto">
       <div className="max-w-5xl mx-auto px-8 py-10">
         <div className="flex items-center gap-4 mb-8">
