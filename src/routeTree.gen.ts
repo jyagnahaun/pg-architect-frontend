@@ -35,6 +35,7 @@ import { Route as DashboardArchitectSecurityRouteImport } from './routes/_dashbo
 import { Route as DashboardArchitectRepositoryRouteImport } from './routes/_dashboard.architect.repository'
 import { Route as DashboardArchitectQueryRouteImport } from './routes/_dashboard.architect.query'
 import { Route as DashboardArchitectMigrationRouteImport } from './routes/_dashboard.architect.migration'
+import { Route as DashboardArchitectInsightsRouteImport } from './routes/_dashboard.architect.insights'
 import { Route as DashboardArchitectImprovementsRouteImport } from './routes/_dashboard.architect.improvements'
 import { Route as DashboardArchitectDocsRouteImport } from './routes/_dashboard.architect.docs'
 import { Route as DashboardArchitectDatabaseRouteImport } from './routes/_dashboard.architect.database'
@@ -174,6 +175,12 @@ const DashboardArchitectMigrationRoute =
     path: '/migration',
     getParentRoute: () => DashboardArchitectRoute,
   } as any)
+const DashboardArchitectInsightsRoute =
+  DashboardArchitectInsightsRouteImport.update({
+    id: '/insights',
+    path: '/insights',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
 const DashboardArchitectImprovementsRoute =
   DashboardArchitectImprovementsRouteImport.update({
     id: '/improvements',
@@ -222,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/architect/database': typeof DashboardArchitectDatabaseRoute
   '/architect/docs': typeof DashboardArchitectDocsRoute
   '/architect/improvements': typeof DashboardArchitectImprovementsRoute
+  '/architect/insights': typeof DashboardArchitectInsightsRoute
   '/architect/migration': typeof DashboardArchitectMigrationRoute
   '/architect/query': typeof DashboardArchitectQueryRoute
   '/architect/repository': typeof DashboardArchitectRepositoryRoute
@@ -254,6 +262,7 @@ export interface FileRoutesByTo {
   '/architect/database': typeof DashboardArchitectDatabaseRoute
   '/architect/docs': typeof DashboardArchitectDocsRoute
   '/architect/improvements': typeof DashboardArchitectImprovementsRoute
+  '/architect/insights': typeof DashboardArchitectInsightsRoute
   '/architect/migration': typeof DashboardArchitectMigrationRoute
   '/architect/query': typeof DashboardArchitectQueryRoute
   '/architect/repository': typeof DashboardArchitectRepositoryRoute
@@ -289,6 +298,7 @@ export interface FileRoutesById {
   '/_dashboard/architect/database': typeof DashboardArchitectDatabaseRoute
   '/_dashboard/architect/docs': typeof DashboardArchitectDocsRoute
   '/_dashboard/architect/improvements': typeof DashboardArchitectImprovementsRoute
+  '/_dashboard/architect/insights': typeof DashboardArchitectInsightsRoute
   '/_dashboard/architect/migration': typeof DashboardArchitectMigrationRoute
   '/_dashboard/architect/query': typeof DashboardArchitectQueryRoute
   '/_dashboard/architect/repository': typeof DashboardArchitectRepositoryRoute
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/architect/database'
     | '/architect/docs'
     | '/architect/improvements'
+    | '/architect/insights'
     | '/architect/migration'
     | '/architect/query'
     | '/architect/repository'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/architect/database'
     | '/architect/docs'
     | '/architect/improvements'
+    | '/architect/insights'
     | '/architect/migration'
     | '/architect/query'
     | '/architect/repository'
@@ -390,6 +402,7 @@ export interface FileRouteTypes {
     | '/_dashboard/architect/database'
     | '/_dashboard/architect/docs'
     | '/_dashboard/architect/improvements'
+    | '/_dashboard/architect/insights'
     | '/_dashboard/architect/migration'
     | '/_dashboard/architect/query'
     | '/_dashboard/architect/repository'
@@ -614,6 +627,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectMigrationRouteImport
       parentRoute: typeof DashboardArchitectRoute
     }
+    '/_dashboard/architect/insights': {
+      id: '/_dashboard/architect/insights'
+      path: '/insights'
+      fullPath: '/architect/insights'
+      preLoaderRoute: typeof DashboardArchitectInsightsRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
     '/_dashboard/architect/improvements': {
       id: '/_dashboard/architect/improvements'
       path: '/improvements'
@@ -664,6 +684,7 @@ interface DashboardArchitectRouteChildren {
   DashboardArchitectDatabaseRoute: typeof DashboardArchitectDatabaseRoute
   DashboardArchitectDocsRoute: typeof DashboardArchitectDocsRoute
   DashboardArchitectImprovementsRoute: typeof DashboardArchitectImprovementsRoute
+  DashboardArchitectInsightsRoute: typeof DashboardArchitectInsightsRoute
   DashboardArchitectMigrationRoute: typeof DashboardArchitectMigrationRoute
   DashboardArchitectQueryRoute: typeof DashboardArchitectQueryRoute
   DashboardArchitectRepositoryRoute: typeof DashboardArchitectRepositoryRoute
@@ -676,6 +697,7 @@ const DashboardArchitectRouteChildren: DashboardArchitectRouteChildren = {
   DashboardArchitectDatabaseRoute: DashboardArchitectDatabaseRoute,
   DashboardArchitectDocsRoute: DashboardArchitectDocsRoute,
   DashboardArchitectImprovementsRoute: DashboardArchitectImprovementsRoute,
+  DashboardArchitectInsightsRoute: DashboardArchitectInsightsRoute,
   DashboardArchitectMigrationRoute: DashboardArchitectMigrationRoute,
   DashboardArchitectQueryRoute: DashboardArchitectQueryRoute,
   DashboardArchitectRepositoryRoute: DashboardArchitectRepositoryRoute,
