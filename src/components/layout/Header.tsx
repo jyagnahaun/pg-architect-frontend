@@ -86,9 +86,10 @@ export function Header() {
   const activeRoute = Object.entries(ROUTE_INFO).find(([route]) => 
     pathname.startsWith(route)
   )?.[1] ?? {
-    title: "Dashboard",
-    description: "AI-powered database schema and migration tool.",
+    title: "Database Architect AI",
+    description: "How can we make this database better?",
   };
+
 
   return (
     <header className="h-14 shrink-0 bg-[#0d1117] border-b border-white/5 flex items-center justify-between px-6 z-30">
