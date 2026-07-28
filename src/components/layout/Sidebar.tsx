@@ -69,7 +69,11 @@ export function Sidebar() {
         <nav className="px-2 space-y-1">
           {NAV.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname.startsWith(item.to);
+            const isActive =
+              "exact" in item && item.exact
+                ? pathname === item.to || pathname === `${item.to}/`
+                : pathname.startsWith(item.to);
+
             return (
               <Link
                 key={item.to}
