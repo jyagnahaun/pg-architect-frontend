@@ -7,10 +7,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
 
 const ROUTE_INFO: Record<string, { title: string; description: string }> = {
+  "/architect/insights": {
+    title: "AI Insights",
+    description: "Top database problems, drift and repository/database mismatches, ranked by impact.",
+  },
+  "/architect/improvements": {
+    title: "Improvement Center",
+    description: "Review, approve and generate migrations for every recommended schema change.",
+  },
+  "/architect": {
+    title: "Database Health",
+    description: "Repository + schema + business logic, correlated into database improvements.",
+  },
   "/connections": {
     title: "Connections",
     description: "Manage database profiles and sync schema details.",
   },
+
   "/schema": {
     title: "Schema Inspector",
     description: "Inspect tables, columns, indexes, constraints, and RLS policies.",
