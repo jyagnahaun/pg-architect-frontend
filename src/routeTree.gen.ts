@@ -18,6 +18,7 @@ import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profil
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
+import { Route as DashboardBackendRouteImport } from './routes/_dashboard.backend'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as DashboardArchitectIndexRouteImport } from './routes/_dashboard.architect.index'
 import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
@@ -41,7 +42,6 @@ import { Route as DashboardArchitectImprovementsRouteImport } from './routes/_da
 import { Route as DashboardArchitectDocsRouteImport } from './routes/_dashboard.architect.docs'
 import { Route as DashboardArchitectDatabaseRouteImport } from './routes/_dashboard.architect.database'
 import { Route as DashboardArchitectCorrelationRouteImport } from './routes/_dashboard.architect.correlation'
-import { Route as DashboardArchitectBackendRouteImport } from './routes/_dashboard.architect.backend'
 import { Route as DashboardArchitectAnalysisRouteImport } from './routes/_dashboard.architect.analysis'
 import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
 import { Route as ApiGithubOauthCallbackRouteImport } from './routes/api/github/oauth/callback'
@@ -88,6 +88,11 @@ const DashboardGithubRoute = DashboardGithubRouteImport.update({
 const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
   id: '/connections',
   path: '/connections',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardBackendRoute = DashboardBackendRouteImport.update({
+  id: '/backend',
+  path: '/backend',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
@@ -213,12 +218,6 @@ const DashboardArchitectCorrelationRoute =
     path: '/correlation',
     getParentRoute: () => DashboardArchitectRoute,
   } as any)
-const DashboardArchitectBackendRoute =
-  DashboardArchitectBackendRouteImport.update({
-    id: '/backend',
-    path: '/backend',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
 const DashboardArchitectAnalysisRoute =
   DashboardArchitectAnalysisRouteImport.update({
     id: '/analysis',
@@ -240,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/architect': typeof DashboardArchitectRouteWithChildren
+  '/backend': typeof DashboardBackendRoute
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
@@ -247,7 +247,6 @@ export interface FileRoutesByFullPath {
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/architect/analysis': typeof DashboardArchitectAnalysisRoute
-  '/architect/backend': typeof DashboardArchitectBackendRoute
   '/architect/correlation': typeof DashboardArchitectCorrelationRoute
   '/architect/database': typeof DashboardArchitectDatabaseRoute
   '/architect/docs': typeof DashboardArchitectDocsRoute
@@ -276,6 +275,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/backend': typeof DashboardBackendRoute
   '/connections': typeof DashboardConnectionsRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
@@ -283,7 +283,6 @@ export interface FileRoutesByTo {
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/architect/analysis': typeof DashboardArchitectAnalysisRoute
-  '/architect/backend': typeof DashboardArchitectBackendRoute
   '/architect/correlation': typeof DashboardArchitectCorrelationRoute
   '/architect/database': typeof DashboardArchitectDatabaseRoute
   '/architect/docs': typeof DashboardArchitectDocsRoute
@@ -315,6 +314,7 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/_dashboard/architect': typeof DashboardArchitectRouteWithChildren
+  '/_dashboard/backend': typeof DashboardBackendRoute
   '/_dashboard/connections': typeof DashboardConnectionsRoute
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
@@ -322,7 +322,6 @@ export interface FileRoutesById {
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/_dashboard/architect/analysis': typeof DashboardArchitectAnalysisRoute
-  '/_dashboard/architect/backend': typeof DashboardArchitectBackendRoute
   '/_dashboard/architect/correlation': typeof DashboardArchitectCorrelationRoute
   '/_dashboard/architect/database': typeof DashboardArchitectDatabaseRoute
   '/_dashboard/architect/docs': typeof DashboardArchitectDocsRoute
@@ -354,6 +353,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/architect'
+    | '/backend'
     | '/connections'
     | '/github'
     | '/history'
@@ -361,7 +361,6 @@ export interface FileRouteTypes {
     | '/schema'
     | '/api/chat'
     | '/architect/analysis'
-    | '/architect/backend'
     | '/architect/correlation'
     | '/architect/database'
     | '/architect/docs'
@@ -390,6 +389,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/backend'
     | '/connections'
     | '/github'
     | '/history'
@@ -397,7 +397,6 @@ export interface FileRouteTypes {
     | '/schema'
     | '/api/chat'
     | '/architect/analysis'
-    | '/architect/backend'
     | '/architect/correlation'
     | '/architect/database'
     | '/architect/docs'
@@ -428,6 +427,7 @@ export interface FileRouteTypes {
     | '/_dashboard'
     | '/login'
     | '/_dashboard/architect'
+    | '/_dashboard/backend'
     | '/_dashboard/connections'
     | '/_dashboard/github'
     | '/_dashboard/history'
@@ -435,7 +435,6 @@ export interface FileRouteTypes {
     | '/_dashboard/schema'
     | '/api/chat'
     | '/_dashboard/architect/analysis'
-    | '/_dashboard/architect/backend'
     | '/_dashboard/architect/correlation'
     | '/_dashboard/architect/database'
     | '/_dashboard/architect/docs'
@@ -546,6 +545,13 @@ declare module '@tanstack/react-router' {
       path: '/connections'
       fullPath: '/connections'
       preLoaderRoute: typeof DashboardConnectionsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/backend': {
+      id: '/_dashboard/backend'
+      path: '/backend'
+      fullPath: '/backend'
+      preLoaderRoute: typeof DashboardBackendRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/architect': {
@@ -709,13 +715,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectCorrelationRouteImport
       parentRoute: typeof DashboardArchitectRoute
     }
-    '/_dashboard/architect/backend': {
-      id: '/_dashboard/architect/backend'
-      path: '/backend'
-      fullPath: '/architect/backend'
-      preLoaderRoute: typeof DashboardArchitectBackendRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
     '/_dashboard/architect/analysis': {
       id: '/_dashboard/architect/analysis'
       path: '/analysis'
@@ -742,7 +741,6 @@ declare module '@tanstack/react-router' {
 
 interface DashboardArchitectRouteChildren {
   DashboardArchitectAnalysisRoute: typeof DashboardArchitectAnalysisRoute
-  DashboardArchitectBackendRoute: typeof DashboardArchitectBackendRoute
   DashboardArchitectCorrelationRoute: typeof DashboardArchitectCorrelationRoute
   DashboardArchitectDatabaseRoute: typeof DashboardArchitectDatabaseRoute
   DashboardArchitectDocsRoute: typeof DashboardArchitectDocsRoute
@@ -757,7 +755,6 @@ interface DashboardArchitectRouteChildren {
 
 const DashboardArchitectRouteChildren: DashboardArchitectRouteChildren = {
   DashboardArchitectAnalysisRoute: DashboardArchitectAnalysisRoute,
-  DashboardArchitectBackendRoute: DashboardArchitectBackendRoute,
   DashboardArchitectCorrelationRoute: DashboardArchitectCorrelationRoute,
   DashboardArchitectDatabaseRoute: DashboardArchitectDatabaseRoute,
   DashboardArchitectDocsRoute: DashboardArchitectDocsRoute,
@@ -775,6 +772,7 @@ const DashboardArchitectRouteWithChildren =
 
 interface DashboardRouteChildren {
   DashboardArchitectRoute: typeof DashboardArchitectRouteWithChildren
+  DashboardBackendRoute: typeof DashboardBackendRoute
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
@@ -784,6 +782,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardArchitectRoute: DashboardArchitectRouteWithChildren,
+  DashboardBackendRoute: DashboardBackendRoute,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,

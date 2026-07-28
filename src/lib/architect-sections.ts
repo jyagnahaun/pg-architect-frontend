@@ -117,14 +117,6 @@ export const ARCHITECT_SECTIONS: ArchitectSection[] = [
     blurb: "README, ER diagram, data dictionary and migration notes",
     group: "evolve",
   },
-  {
-    to: "/architect/backend",
-    label: "Backend Generation",
-    icon: Server,
-    accent: "#a78bfa",
-    blurb: "Entities, repositories, services, DTOs, validation and OpenAPI",
-    group: "evolve",
-  },
 ];
 
 export interface WorkflowStep {
@@ -144,5 +136,4 @@ export const ARCHITECT_WORKFLOW: WorkflowStep[] = [
   { n: 7, label: "Generate Migration", to: "/architect/migration", detail: "Forward + rollback migration scripts" },
   { n: 8, label: "Apply Changes", to: "/architect/migration", detail: "Zero-downtime application with history" },
   { n: 9, label: "Documentation", to: "/architect/docs", detail: "Docs regenerate because the schema changed" },
-  { n: 10, label: "Backend Updates", to: "/architect/backend", detail: "Models and APIs follow the approved schema" },
 ];

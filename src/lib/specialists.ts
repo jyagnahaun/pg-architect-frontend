@@ -60,7 +60,7 @@ export const SPECIALISTS: Specialist[] = [
   },
   {
     id: "backend",
-    route: "/architect/backend",
+    route: "/backend",
     title: "Backend Architect",
     description:
       "Generate a production-ready backend from an analyzed frontend repository.",
