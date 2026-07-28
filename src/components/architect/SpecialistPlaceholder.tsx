@@ -23,7 +23,7 @@ export function SpecialistPlaceholder({
             <Brain className="h-4 w-4" />
             <span>
               Shared Project Knowledge is loaded ({knowledge.entities.length} entities,{" "}
-              {knowledge.relationships.length} relationships) — this specialist will read from cache.
+              {knowledge.relationships.length} relationships) — every section reads from this cache.
             </span>
           </div>
         )}
@@ -72,18 +72,18 @@ export function SpecialistPlaceholder({
         <div className="mt-8 rounded-xl border border-dashed border-white/10 bg-white/[0.01] p-8 text-center">
           <Sparkles className="h-5 w-5 mx-auto mb-3" style={{ color: s.accent }} />
           <div className="text-sm font-semibold text-[#e6edf3] mb-1">
-            This specialist workspace is coming online
+            This section is coming online
           </div>
           <p className="text-xs text-[#8b949e] max-w-md mx-auto">
-            The {s.title} shares your project context (repository, database, knowledge graph) with
-            every other specialist. Full workflow ships next — meanwhile the Database Architect is
+            The {s.title} section shares your project context (repository, database, knowledge graph) with
+            every other section of Database Architect AI. Full workflow ships next — meanwhile the Database Architect is
             production ready.
           </p>
           <Link
             to="/architect"
             className="inline-flex items-center gap-1.5 mt-5 text-xs font-medium text-[#8b949e] hover:text-[#e6edf3] transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to specialists
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to overview
           </Link>
         </div>
       </div>

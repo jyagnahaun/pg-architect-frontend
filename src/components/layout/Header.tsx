@@ -7,10 +7,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
 
 const ROUTE_INFO: Record<string, { title: string; description: string }> = {
+  "/architect/insights": {
+    title: "AI Insights",
+    description: "Top database problems, drift and repository/database mismatches, ranked by impact.",
+  },
+  "/architect/improvements": {
+    title: "Improvement Center",
+    description: "Review, approve and generate migrations for every recommended schema change.",
+  },
+  "/architect": {
+    title: "Database Health",
+    description: "Repository + schema + business logic, correlated into database improvements.",
+  },
   "/connections": {
     title: "Connections",
     description: "Manage database profiles and sync schema details.",
   },
+
   "/schema": {
     title: "Schema Inspector",
     description: "Inspect tables, columns, indexes, constraints, and RLS policies.",
@@ -73,9 +86,10 @@ export function Header() {
   const activeRoute = Object.entries(ROUTE_INFO).find(([route]) => 
     pathname.startsWith(route)
   )?.[1] ?? {
-    title: "Dashboard",
-    description: "AI-powered database schema and migration tool.",
+    title: "Database Architect AI",
+    description: "How can we make this database better?",
   };
+
 
   return (
     <header className="h-14 shrink-0 bg-[#0d1117] border-b border-white/5 flex items-center justify-between px-6 z-30">
