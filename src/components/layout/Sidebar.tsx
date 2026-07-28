@@ -1,18 +1,17 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Database, Table2, History, GitBranch, Activity, Lightbulb, Wrench } from "lucide-react";
+import { Database, Table2, History, GitBranch, Brain } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 
 const NAV = [
-  { to: "/architect", label: "Database Health", icon: Activity, exact: true },
-  { to: "/architect/insights", label: "AI Insights", icon: Lightbulb },
-  { to: "/architect/improvements", label: "Improvements", icon: Wrench },
+  { to: "/architect", label: "Database Architect AI", icon: Brain },
   { to: "/connections", label: "Connections", icon: Database },
   { to: "/schema", label: "Schema", icon: Table2 },
   { to: "/github", label: "GitHub Import", icon: GitBranch },
   { to: "/history", label: "History", icon: History },
 ] as const;
+
 
 
 export function Sidebar() {
