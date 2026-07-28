@@ -83,7 +83,7 @@ export function SpecialistPlaceholder({
             to="/architect"
             className="inline-flex items-center gap-1.5 mt-5 text-xs font-medium text-[#8b949e] hover:text-[#e6edf3] transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to specialists
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to overview
           </Link>
         </div>
       </div>
