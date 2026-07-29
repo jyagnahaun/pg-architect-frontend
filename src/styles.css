@@ -60,42 +60,42 @@
 :root {
   --radius: 0.75rem;
 
-  /* Theme Variables - Light Mode Default */
-  --bg-base: #f6f8fa;
+  /* Theme Variables - Light Mode (SaaS-grade neutral slate) */
+  --bg-base: #f7f8fb;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-overlay: rgba(0, 0, 0, 0.45);
-  --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-selected: rgba(59, 130, 246, 0.08);
+  --bg-overlay: rgba(15, 23, 42, 0.35);
+  --bg-hover: rgba(15, 23, 42, 0.035);
+  --bg-selected: rgba(79, 70, 229, 0.07);
 
-  --border-subtle: rgba(31, 35, 40, 0.08);
-  --border-default: rgba(31, 35, 40, 0.12);
-  --border-strong: rgba(31, 35, 40, 0.20);
-  --border-focus: #3b82f6;
-  --accent-color: #3b82f6;
-  --accent-color-hover: #2563eb;
-  --accent-color-glow: #93c5fd;
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-default: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --border-focus: #4f46e5;
+  --accent-color: #4f46e5;
+  --accent-color-hover: #4338ca;
+  --accent-color-glow: #a5b4fc;
 
-  --text-primary: #1f2328;
-  --text-muted: #57606a;
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
 
   --input-bg-theme: #ffffff;
-  --input-border-theme: rgba(31, 35, 40, 0.15);
+  --input-border-theme: rgba(15, 23, 42, 0.12);
 
-  --button-secondary-theme: #f6f8fa;
-  --button-secondary-hover-theme: #f3f4f6;
+  --button-secondary-theme: #f1f5f9;
+  --button-secondary-hover-theme: #e6ebf2;
 
-  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
-  
-  --glass-card-bg-start: rgba(255, 255, 255, 0.75);
-  --glass-card-bg-end: rgba(245, 245, 245, 0.85);
-  --glass-card-border: rgba(59, 130, 246, 0.12);
-  --glass-card-shadow-accent: rgba(59, 130, 246, 0.08);
-  
-  --dashboard-bg: #f6f8fa;
-  --dashboard-radial-1: rgba(59, 130, 246, 0.04);
-  --dashboard-radial-2: rgba(147, 197, 253, 0.03);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.14);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.26);
+
+  --glass-card-bg-start: rgba(255, 255, 255, 0.92);
+  --glass-card-bg-end: rgba(248, 250, 253, 0.96);
+  --glass-card-border: rgba(15, 23, 42, 0.07);
+  --glass-card-shadow-accent: rgba(15, 23, 42, 0.10);
+
+  --dashboard-bg: #f7f8fb;
+  --dashboard-radial-1: rgba(79, 70, 229, 0.05);
+  --dashboard-radial-2: rgba(56, 189, 248, 0.04);
 
   /* Tailwind Standard Mappings */
   --background: var(--bg-base);
