@@ -450,4 +450,17 @@ html:not(.dark) {
     background-color: var(--bg-surface) !important;
     color: var(--text-primary) !important;
   }
+
+  /* Accent unification for hardcoded blues */
+  .text-\[\#3b82f6\],
+  .text-\[\#93c5fd\],
+  .text-\[\#60a5fa\] {
+    color: var(--accent-color) !important;
+  }
+  .bg-\[\#3b82f6\] {
+    background-color: var(--accent-color) !important;
+  }
+  .border-\[\#3b82f6\] {
+    border-color: var(--accent-color) !important;
+  }
 }
