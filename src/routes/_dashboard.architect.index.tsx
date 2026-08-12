@@ -2,7 +2,10 @@
 // Database Architect AI — Overview. One product, one continuous workflow.
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertCircle,
   ArrowRight,
+  Boxes,
+  CheckCircle2,
   Database,
   FolderSearch,
   Sparkles,
@@ -13,6 +16,8 @@ import { ScoreBar, ScoreRing } from "@/components/architect/ScoreRing";
 import { RecommendationCard } from "@/components/architect/RecommendationCard";
 import { useRecommendationStore } from "@/stores/recommendation.store";
 import { ARCHITECT_WORKFLOW } from "@/lib/architect-sections";
+import { useWorkflowRunnerStore } from "@/stores/workflow-runner.store";
+import { StepwiseWorkflowRunner } from "@/components/architect/StepwiseWorkflowRunner";
 
 export const Route = createFileRoute("/_dashboard/architect/")({
   head: () => ({
@@ -39,6 +44,7 @@ export const Route = createFileRoute("/_dashboard/architect/")({
 function Overview() {
   const { analysis, hasDatabase, hasRepository, connectionLabel } = useArchitectAnalysis();
   const status = useRecommendationStore((s) => s.status);
+  const startWorkflow = useWorkflowRunnerStore((s) => s.startWorkflow);
   const { health, recommendations, correlation, stats } = analysis;
 
   const open = recommendations.filter((r) => (status[r.id] ?? "new") === "new");
@@ -56,6 +62,65 @@ function Overview() {
   return (
     <div className="h-full overflow-auto">
       <div className="max-w-7xl mx-auto px-8 py-8 space-y-8">
+        {/* Prerequisites & Setup Readiness Banner */}
+        {(!hasDatabase || !hasRepository) && (
+          <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-[#f59e0b] shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-semibold text-[#fef3c7]">
+                  Setup Prerequisites for Full AI Intelligence
+                </h2>
+                <p className="text-xs text-[#fcd34d]/80 mt-0.5">
+                  SchemaPilot correlates repository code with live database schema. Complete these 2 quick steps for max accuracy:
+                </p>
+                <div className="flex flex-wrap items-center gap-4 mt-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    {hasDatabase ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#22c55e]" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-[#ef4444]" />
+                    )}
+                    <span className={hasDatabase ? "text-[#22c55e]" : "text-[#ef4444]"}>
+                      1. Database Connection {hasDatabase ? `(${connectionLabel})` : "Missing"}
+                    </span>
+                  </span>
+
+                  <span className="flex items-center gap-1.5 font-medium">
+                    {hasRepository ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#22c55e]" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-[#ef4444]" />
+                    )}
+                    <span className={hasRepository ? "text-[#22c55e]" : "text-[#ef4444]"}>
+                      2. Repository Codebase Scan {hasRepository ? "Loaded" : "Missing"}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {!hasDatabase && (
+                <Link
+                  to="/connections"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#3b82f6] text-white hover:bg-[#2563eb] transition flex items-center gap-1"
+                >
+                  Connect DB <ArrowRight className="h-3 w-3" />
+                </Link>
+              )}
+              {!hasRepository && (
+                <Link
+                  to="/architect/repository"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f59e0b] text-black hover:bg-[#d97706] transition flex items-center gap-1"
+                >
+                  Scan Codebase <ArrowRight className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* The single premium product card */}
         <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0b1220] via-[#070b13] to-black p-7">
           <div className="absolute -top-24 -right-16 h-64 w-64 rounded-full bg-[#3b82f6]/15 blur-3xl pointer-events-none" />
@@ -107,19 +172,22 @@ function Overview() {
                 ))}
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
-                  to="/architect/repository"
-                  className="text-[12px] font-medium px-3.5 py-2 rounded-lg bg-[#3b82f6] text-white hover:bg-[#2563eb] transition flex items-center gap-1.5"
+                  to="/architect/database"
+                  className="text-[12.5px] font-semibold px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#60a5fa] via-[#3b82f6] to-[#2563eb] text-white hover:brightness-110 active:scale-[0.98] transition shadow-[0_0_28px_rgba(96,165,250,0.4)] flex items-center gap-2 border border-white/20"
                 >
-                  Start the workflow <ArrowRight className="h-3.5 w-3.5" />
+                  <Boxes className="h-4 w-4 text-white" />
+                  <span>Open Schema Designer Workspace</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                <Link
-                  to="/architect/improvements"
-                  className="text-[12px] font-medium px-3.5 py-2 rounded-lg border border-white/10 text-[#e6edf3] hover:bg-white/[0.05] transition"
+                <button
+                  onClick={startWorkflow}
+                  className="text-[12px] font-medium px-4 py-2.5 rounded-xl border border-white/15 text-[#e6edf3] bg-white/[0.03] hover:bg-white/[0.08] transition flex items-center gap-2"
                 >
-                  Go to recommendations
-                </Link>
+                  <Sparkles className="h-4 w-4 text-[#bfdbfe] animate-pulse" />
+                  <span>Run Step-by-Step Inspection</span>
+                </button>
               </div>
             </div>
 
@@ -218,6 +286,8 @@ function Overview() {
           )}
         </section>
       </div>
+
+      <StepwiseWorkflowRunner />
     </div>
   );
 }

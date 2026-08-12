@@ -38,6 +38,14 @@ export const ARCHITECT_SECTIONS: ArchitectSection[] = [
     group: "understand",
   },
   {
+    to: "/architect/database",
+    label: "Schema Designer",
+    icon: Boxes,
+    accent: "#60a5fa",
+    blurb: "Design, visualize and evolve tables, relationships, indexes, constraints and risk analysis",
+    group: "understand",
+  },
+  {
     to: "/architect/repository",
     label: "Repository Analysis",
     icon: FolderSearch,
@@ -75,14 +83,6 @@ export const ARCHITECT_SECTIONS: ArchitectSection[] = [
     icon: Lightbulb,
     accent: "#eab308",
     blurb: "Top issues, drift, mismatches and scaling recommendations",
-    group: "decide",
-  },
-  {
-    to: "/architect/database",
-    label: "Schema Designer",
-    icon: Boxes,
-    accent: "#60a5fa",
-    blurb: "Design and evolve tables, relationships, indexes and constraints",
     group: "decide",
   },
   {

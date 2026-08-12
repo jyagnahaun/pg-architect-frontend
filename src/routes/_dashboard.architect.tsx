@@ -1,8 +1,10 @@
 // src/routes/_dashboard.architect.tsx
 // Database Architect AI — one product, many sections. Not a tool directory.
 import { createFileRoute, Outlet, useRouterState, Link } from "@tanstack/react-router";
-import { Database } from "lucide-react";
+import { Database, Sparkles } from "lucide-react";
 import { ARCHITECT_SECTIONS } from "@/lib/architect-sections";
+import { useWorkflowRunnerStore } from "@/stores/workflow-runner.store";
+import { StepwiseWorkflowRunner } from "@/components/architect/StepwiseWorkflowRunner";
 
 export const Route = createFileRoute("/_dashboard/architect")({
   head: () => ({ meta: [{ title: "Database Architect AI" }] }),
@@ -17,6 +19,7 @@ const GROUP_LABEL: Record<string, string> = {
 
 function ArchitectLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const startWorkflow = useWorkflowRunnerStore((s) => s.startWorkflow);
   const isActive = (to: string, exact?: boolean) =>
     exact ? pathname === to || pathname === `${to}/` : pathname.startsWith(to);
   const current = [...ARCHITECT_SECTIONS].reverse().find((s) => isActive(s.to, s.exact));
@@ -27,16 +30,28 @@ function ArchitectLayout() {
     <div className="flex h-full min-h-0">
       {/* Section rail — sections of one product */}
       <aside className="hidden lg:flex w-56 shrink-0 flex-col border-r border-white/5 bg-white/[0.008] overflow-y-auto">
-        <div className="px-4 pt-5 pb-4 flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center shadow-[0_0_18px_rgba(59,130,246,0.4)]">
-            <Database className="h-3.5 w-3.5 text-white" />
-          </div>
-          <div className="leading-tight">
-            <div className="font-display text-[13px] font-semibold text-[#e6edf3]">
-              Database Architect
+        <div className="px-4 pt-5 pb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center shadow-[0_0_18px_rgba(59,130,246,0.4)]">
+              <Database className="h-3.5 w-3.5 text-white" />
             </div>
-            <div className="text-[10px] text-[#6e7681]">AI engineering workspace</div>
+            <div className="leading-tight">
+              <div className="font-display text-[13px] font-semibold text-[#e6edf3]">
+                Database Architect
+              </div>
+              <div className="text-[10px] text-[#6e7681]">AI engineering workspace</div>
+            </div>
           </div>
+        </div>
+
+        <div className="px-3 pb-3 border-b border-white/5">
+          <button
+            onClick={startWorkflow}
+            className="w-full text-xs font-semibold py-2 px-3 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#2563eb] text-white hover:brightness-110 active:scale-[0.98] transition shadow-[0_0_16px_rgba(59,130,246,0.35)] flex items-center justify-center gap-1.5 border border-white/10"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#bfdbfe] animate-pulse" />
+            <span>Run Workflow</span>
+          </button>
         </div>
 
         {groups.map((g) => (
@@ -96,6 +111,8 @@ function ArchitectLayout() {
           <Outlet />
         </div>
       </div>
+
+      <StepwiseWorkflowRunner />
     </div>
   );
 }
