@@ -3,7 +3,6 @@
 // Review -> Approve -> Generate Migration -> Apply -> Document.
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
@@ -14,7 +13,6 @@ import {
   Clock,
   X,
   AlertTriangle,
-  Code2,
 } from "lucide-react";
 import { severityColor, impactScore } from "@/lib/core/architect/correlate";
 import { CATEGORY_META, type Recommendation } from "@/lib/core/architect/types";
@@ -126,40 +124,30 @@ export function RecommendationCard({ r }: { r: Recommendation }) {
             />
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setStatus(r.id, status === "approved" ? "new" : "approved")}
-                className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-[#22c55e]/40 text-[#22c55e] bg-[#22c55e]/10 hover:bg-[#22c55e]/20 transition flex items-center gap-1.5"
-              >
-                <Check className="h-3.5 w-3.5" />
-                {status === "approved" ? "Approved" : "Approve"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatus(r.id, "applied")}
-                className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-white/10 text-[#e6edf3] hover:bg-white/[0.05] transition"
-              >
-                Mark applied
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatus(r.id, status === "dismissed" ? "new" : "dismissed")}
-                className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-white/10 text-[#8b949e] hover:bg-white/[0.05] transition flex items-center gap-1.5"
-              >
-                <X className="h-3.5 w-3.5" />
-                {status === "dismissed" ? "Restore" : "Dismiss"}
-              </button>
-            </div>
-
-            <Link
-              to="/backend"
-              className="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#3b82f6]/15 border border-[#3b82f6]/40 text-[#60a5fa] hover:bg-[#3b82f6]/25 transition flex items-center gap-1.5"
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setStatus(r.id, status === "approved" ? "new" : "approved")}
+              className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-[#22c55e]/40 text-[#22c55e] bg-[#22c55e]/10 hover:bg-[#22c55e]/20 transition flex items-center gap-1.5"
             >
-              <Code2 className="h-3.5 w-3.5 text-[#60a5fa]" />
-              <span>Generate Backend APIs</span>
-            </Link>
+              <Check className="h-3.5 w-3.5" />
+              {status === "approved" ? "Approved" : "Approve"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus(r.id, "applied")}
+              className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-white/10 text-[#e6edf3] hover:bg-white/[0.05] transition"
+            >
+              Mark applied
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus(r.id, status === "dismissed" ? "new" : "dismissed")}
+              className="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-white/10 text-[#8b949e] hover:bg-white/[0.05] transition flex items-center gap-1.5"
+            >
+              <X className="h-3.5 w-3.5" />
+              {status === "dismissed" ? "Restore" : "Dismiss"}
+            </button>
           </div>
         </div>
       )}

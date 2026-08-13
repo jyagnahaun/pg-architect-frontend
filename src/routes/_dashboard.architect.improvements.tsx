@@ -62,11 +62,12 @@ function ImprovementCenter() {
       <div className="max-w-6xl mx-auto px-8 py-8 space-y-6">
         <header>
           <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#3b82f6] mb-2">
-            Central Recommendation Hub
+            Database Architect AI
           </div>
-          <h1 className="page-title text-3xl">AI Recommendation & Improvement Center</h1>
+          <h1 className="page-title text-3xl">Improvement Center</h1>
           <p className="text-sm text-[#8b949e] mt-3 max-w-2xl leading-relaxed">
-            The single central place for all database issues: performance bottlenecks, security risks, schema drift, and missing indexes. Review → approve → generate zero-downtime SQL migrations or backend API routes.
+            Review → approve → generate migration → apply → update documentation. Every improvement
+            carries its own SQL and rollback.
           </p>
         </header>
 
