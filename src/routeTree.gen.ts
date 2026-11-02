@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
+import { Route as DashboardQueryBuilderRouteImport } from './routes/_dashboard.query-builder'
 import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profile'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
@@ -71,6 +72,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
   id: '/schema',
   path: '/schema',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardQueryBuilderRoute = DashboardQueryBuilderRouteImport.update({
+  id: '/query-builder',
+  path: '/query-builder',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardProfileRoute = DashboardProfileRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
+  '/query-builder': typeof DashboardQueryBuilderRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/architect/analysis': typeof DashboardArchitectAnalysisRoute
@@ -301,6 +308,7 @@ export interface FileRoutesByTo {
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
+  '/query-builder': typeof DashboardQueryBuilderRoute
   '/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/architect/analysis': typeof DashboardArchitectAnalysisRoute
@@ -343,6 +351,7 @@ export interface FileRoutesById {
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/profile': typeof DashboardProfileRoute
+  '/_dashboard/query-builder': typeof DashboardQueryBuilderRoute
   '/_dashboard/schema': typeof DashboardSchemaRoute
   '/api/chat': typeof ApiChatRoute
   '/_dashboard/architect/analysis': typeof DashboardArchitectAnalysisRoute
@@ -385,6 +394,7 @@ export interface FileRouteTypes {
     | '/github'
     | '/history'
     | '/profile'
+    | '/query-builder'
     | '/schema'
     | '/api/chat'
     | '/architect/analysis'
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/github'
     | '/history'
     | '/profile'
+    | '/query-builder'
     | '/schema'
     | '/api/chat'
     | '/architect/analysis'
@@ -465,6 +476,7 @@ export interface FileRouteTypes {
     | '/_dashboard/github'
     | '/_dashboard/history'
     | '/_dashboard/profile'
+    | '/_dashboard/query-builder'
     | '/_dashboard/schema'
     | '/api/chat'
     | '/_dashboard/architect/analysis'
@@ -556,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/schema'
       fullPath: '/schema'
       preLoaderRoute: typeof DashboardSchemaRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/query-builder': {
+      id: '/_dashboard/query-builder'
+      path: '/query-builder'
+      fullPath: '/query-builder'
+      preLoaderRoute: typeof DashboardQueryBuilderRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/profile': {
@@ -837,6 +856,7 @@ interface DashboardRouteChildren {
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
+  DashboardQueryBuilderRoute: typeof DashboardQueryBuilderRoute
   DashboardSchemaRoute: typeof DashboardSchemaRoute
 }
 
@@ -847,6 +867,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
   DashboardProfileRoute: DashboardProfileRoute,
+  DashboardQueryBuilderRoute: DashboardQueryBuilderRoute,
   DashboardSchemaRoute: DashboardSchemaRoute,
 }
 
