@@ -195,7 +195,7 @@ describe("compileQuery", () => {
     d.fields[0].criteria = { op: "eq", value: 1 };
     d.fields[1].criteria = { op: "eq", value: "main" };
     d.fields[0].orCriteria = { op: "eq", value: 2 };
-    expect(compileQuery(d, meta).sql).toContain(`WHERE (("ms"."day_number" = $1 AND "ms"."course_slot" = $2) OR ("ms"."day_number" = $3))`);
+    expect(compileQuery(d, meta).sql).toContain(`WHERE (("ms"."day_number" = $1 AND "ms"."course_slot" = $3) OR ("ms"."day_number" = $2))`);
   });
 
   it("groups by non-aggregated fields and puts aggregate filters in HAVING", () => {
