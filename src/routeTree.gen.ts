@@ -21,6 +21,9 @@ import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.co
 import { Route as DashboardBackendRouteImport } from './routes/_dashboard.backend'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as DashboardArchitectIndexRouteImport } from './routes/_dashboard.architect.index'
+import { Route as ApiQueryBuilderSavedRouteImport } from './routes/api/query-builder/saved'
+import { Route as ApiQueryBuilderRunRouteImport } from './routes/api/query-builder/run'
+import { Route as ApiQueryBuilderMetadataRouteImport } from './routes/api/query-builder/metadata'
 import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
 import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
 import { Route as ApiGithubApplyRouteImport } from './routes/api/github/apply'
@@ -104,6 +107,21 @@ const DashboardArchitectIndexRoute = DashboardArchitectIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardArchitectRoute,
+} as any)
+const ApiQueryBuilderSavedRoute = ApiQueryBuilderSavedRouteImport.update({
+  id: '/api/query-builder/saved',
+  path: '/api/query-builder/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryBuilderRunRoute = ApiQueryBuilderRunRouteImport.update({
+  id: '/api/query-builder/run',
+  path: '/api/query-builder/run',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryBuilderMetadataRoute = ApiQueryBuilderMetadataRouteImport.update({
+  id: '/api/query-builder/metadata',
+  path: '/api/query-builder/metadata',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubScanRoute = ApiGithubScanRouteImport.update({
   id: '/api/github/scan',
@@ -268,6 +286,9 @@ export interface FileRoutesByFullPath {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/query-builder/metadata': typeof ApiQueryBuilderMetadataRoute
+  '/api/query-builder/run': typeof ApiQueryBuilderRunRoute
+  '/api/query-builder/saved': typeof ApiQueryBuilderSavedRoute
   '/architect/': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
@@ -304,6 +325,9 @@ export interface FileRoutesByTo {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/query-builder/metadata': typeof ApiQueryBuilderMetadataRoute
+  '/api/query-builder/run': typeof ApiQueryBuilderRunRoute
+  '/api/query-builder/saved': typeof ApiQueryBuilderSavedRoute
   '/architect': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
@@ -343,6 +367,9 @@ export interface FileRoutesById {
   '/api/github/apply': typeof ApiGithubApplyRoute
   '/api/github/repos': typeof ApiGithubReposRoute
   '/api/github/scan': typeof ApiGithubScanRoute
+  '/api/query-builder/metadata': typeof ApiQueryBuilderMetadataRoute
+  '/api/query-builder/run': typeof ApiQueryBuilderRunRoute
+  '/api/query-builder/saved': typeof ApiQueryBuilderSavedRoute
   '/_dashboard/architect/': typeof DashboardArchitectIndexRoute
   '/api/github/oauth/callback': typeof ApiGithubOauthCallbackRoute
   '/api/github/oauth/start': typeof ApiGithubOauthStartRoute
@@ -382,6 +409,9 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/api/query-builder/metadata'
+    | '/api/query-builder/run'
+    | '/api/query-builder/saved'
     | '/architect/'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
@@ -418,6 +448,9 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/api/query-builder/metadata'
+    | '/api/query-builder/run'
+    | '/api/query-builder/saved'
     | '/architect'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
@@ -456,6 +489,9 @@ export interface FileRouteTypes {
     | '/api/github/apply'
     | '/api/github/repos'
     | '/api/github/scan'
+    | '/api/query-builder/metadata'
+    | '/api/query-builder/run'
+    | '/api/query-builder/saved'
     | '/_dashboard/architect/'
     | '/api/github/oauth/callback'
     | '/api/github/oauth/start'
@@ -478,6 +514,9 @@ export interface RootRouteChildren {
   ApiGithubApplyRoute: typeof ApiGithubApplyRoute
   ApiGithubReposRoute: typeof ApiGithubReposRoute
   ApiGithubScanRoute: typeof ApiGithubScanRoute
+  ApiQueryBuilderMetadataRoute: typeof ApiQueryBuilderMetadataRoute
+  ApiQueryBuilderRunRoute: typeof ApiQueryBuilderRunRoute
+  ApiQueryBuilderSavedRoute: typeof ApiQueryBuilderSavedRoute
   ApiGithubOauthCallbackRoute: typeof ApiGithubOauthCallbackRoute
   ApiGithubOauthStartRoute: typeof ApiGithubOauthStartRoute
 }
@@ -567,6 +606,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/architect/'
       preLoaderRoute: typeof DashboardArchitectIndexRouteImport
       parentRoute: typeof DashboardArchitectRoute
+    }
+    '/api/query-builder/saved': {
+      id: '/api/query-builder/saved'
+      path: '/api/query-builder/saved'
+      fullPath: '/api/query-builder/saved'
+      preLoaderRoute: typeof ApiQueryBuilderSavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-builder/run': {
+      id: '/api/query-builder/run'
+      path: '/api/query-builder/run'
+      fullPath: '/api/query-builder/run'
+      preLoaderRoute: typeof ApiQueryBuilderRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-builder/metadata': {
+      id: '/api/query-builder/metadata'
+      path: '/api/query-builder/metadata'
+      fullPath: '/api/query-builder/metadata'
+      preLoaderRoute: typeof ApiQueryBuilderMetadataRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/github/scan': {
       id: '/api/github/scan'
@@ -811,6 +871,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGithubApplyRoute: ApiGithubApplyRoute,
   ApiGithubReposRoute: ApiGithubReposRoute,
   ApiGithubScanRoute: ApiGithubScanRoute,
+  ApiQueryBuilderMetadataRoute: ApiQueryBuilderMetadataRoute,
+  ApiQueryBuilderRunRoute: ApiQueryBuilderRunRoute,
+  ApiQueryBuilderSavedRoute: ApiQueryBuilderSavedRoute,
   ApiGithubOauthCallbackRoute: ApiGithubOauthCallbackRoute,
   ApiGithubOauthStartRoute: ApiGithubOauthStartRoute,
 }
