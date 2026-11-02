@@ -108,7 +108,7 @@ export async function loadCatalog(client: pg.Client): Promise<CatalogMeta> {
 
 // ---------------- Caller identity ----------------
 
-function b64urlToBytes(s: string): Uint8Array {
+function b64urlToBytes(s: string): Uint8Array<ArrayBuffer> {
   const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "="));
   return Uint8Array.from(b, (ch) => ch.charCodeAt(0));
 }

@@ -9,94 +9,64 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
-import { Route as DashboardQueryBuilderRouteImport } from './routes/_dashboard.query-builder'
-import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profile'
-import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
-import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
-import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
-import { Route as DashboardBackendRouteImport } from './routes/_dashboard.backend'
+import { Route as DashboardRouteImport } from './routes/_dashboard'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
+import { Route as DashboardBackendRouteImport } from './routes/_dashboard.backend'
+import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
+import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
+import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
+import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profile'
+import { Route as DashboardQueryBuilderRouteImport } from './routes/_dashboard.query-builder'
+import { Route as DashboardSchemaRouteImport } from './routes/_dashboard.schema'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardArchitectIndexRouteImport } from './routes/_dashboard.architect.index'
-import { Route as ApiQueryBuilderSavedRouteImport } from './routes/api/query-builder/saved'
-import { Route as ApiQueryBuilderRunRouteImport } from './routes/api/query-builder/run'
-import { Route as ApiQueryBuilderMetadataRouteImport } from './routes/api/query-builder/metadata'
-import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
-import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
-import { Route as ApiGithubApplyRouteImport } from './routes/api/github/apply'
-import { Route as ApiGithubAnalyzeRouteImport } from './routes/api/github/analyze'
-import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
-import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
-import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
-import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
-import { Route as ApiArchitectGenerateBackendRouteImport } from './routes/api/architect/generate-backend'
-import { Route as ApiArchitectAnalyzeRepoRouteImport } from './routes/api/architect/analyze-repo'
-import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
-import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
-import { Route as DashboardArchitectSecurityRouteImport } from './routes/_dashboard.architect.security'
-import { Route as DashboardArchitectRepositoryRouteImport } from './routes/_dashboard.architect.repository'
-import { Route as DashboardArchitectQueryRouteImport } from './routes/_dashboard.architect.query'
-import { Route as DashboardArchitectMigrationRouteImport } from './routes/_dashboard.architect.migration'
-import { Route as DashboardArchitectInsightsRouteImport } from './routes/_dashboard.architect.insights'
-import { Route as DashboardArchitectImprovementsRouteImport } from './routes/_dashboard.architect.improvements'
-import { Route as DashboardArchitectDocsRouteImport } from './routes/_dashboard.architect.docs'
-import { Route as DashboardArchitectDatabaseRouteImport } from './routes/_dashboard.architect.database'
-import { Route as DashboardArchitectCorrelationRouteImport } from './routes/_dashboard.architect.correlation'
 import { Route as DashboardArchitectAnalysisRouteImport } from './routes/_dashboard.architect.analysis'
-import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
+import { Route as DashboardArchitectCorrelationRouteImport } from './routes/_dashboard.architect.correlation'
+import { Route as DashboardArchitectDatabaseRouteImport } from './routes/_dashboard.architect.database'
+import { Route as DashboardArchitectDocsRouteImport } from './routes/_dashboard.architect.docs'
+import { Route as DashboardArchitectImprovementsRouteImport } from './routes/_dashboard.architect.improvements'
+import { Route as DashboardArchitectInsightsRouteImport } from './routes/_dashboard.architect.insights'
+import { Route as DashboardArchitectMigrationRouteImport } from './routes/_dashboard.architect.migration'
+import { Route as DashboardArchitectQueryRouteImport } from './routes/_dashboard.architect.query'
+import { Route as DashboardArchitectRepositoryRouteImport } from './routes/_dashboard.architect.repository'
+import { Route as DashboardArchitectSecurityRouteImport } from './routes/_dashboard.architect.security'
+import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
+import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
+import { Route as ApiArchitectAnalyzeRepoRouteImport } from './routes/api/architect/analyze-repo'
+import { Route as ApiArchitectGenerateBackendRouteImport } from './routes/api/architect/generate-backend'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
+import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
+import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
+import { Route as ApiGithubAnalyzeRouteImport } from './routes/api/github/analyze'
+import { Route as ApiGithubApplyRouteImport } from './routes/api/github/apply'
+import { Route as ApiGithubReposRouteImport } from './routes/api/github/repos'
+import { Route as ApiGithubScanRouteImport } from './routes/api/github/scan'
+import { Route as ApiQueryBuilderMetadataRouteImport } from './routes/api/query-builder/metadata'
+import { Route as ApiQueryBuilderRunRouteImport } from './routes/api/query-builder/run'
+import { Route as ApiQueryBuilderSavedRouteImport } from './routes/api/query-builder/saved'
 import { Route as ApiGithubOauthCallbackRouteImport } from './routes/api/github/oauth/callback'
+import { Route as ApiGithubOauthStartRouteImport } from './routes/api/github/oauth/start'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/_dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
-  id: '/schema',
-  path: '/schema',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardQueryBuilderRoute = DashboardQueryBuilderRouteImport.update({
-  id: '/query-builder',
-  path: '/query-builder',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProfileRoute = DashboardProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardHistoryRoute = DashboardHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardGithubRoute = DashboardGithubRouteImport.update({
-  id: '/github',
-  path: '/github',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
-  id: '/connections',
-  path: '/connections',
+const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
+  id: '/architect',
+  path: '/architect',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardBackendRoute = DashboardBackendRouteImport.update({
@@ -104,136 +74,50 @@ const DashboardBackendRoute = DashboardBackendRouteImport.update({
   path: '/backend',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardArchitectRoute = DashboardArchitectRouteImport.update({
-  id: '/architect',
-  path: '/architect',
+const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
   getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardGithubRoute = DashboardGithubRouteImport.update({
+  id: '/github',
+  path: '/github',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardHistoryRoute = DashboardHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileRoute = DashboardProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardQueryBuilderRoute = DashboardQueryBuilderRouteImport.update({
+  id: '/query-builder',
+  path: '/query-builder',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSchemaRoute = DashboardSchemaRouteImport.update({
+  id: '/schema',
+  path: '/schema',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardArchitectIndexRoute = DashboardArchitectIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardArchitectRoute,
 } as any)
-const ApiQueryBuilderSavedRoute = ApiQueryBuilderSavedRouteImport.update({
-  id: '/api/query-builder/saved',
-  path: '/api/query-builder/saved',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiQueryBuilderRunRoute = ApiQueryBuilderRunRouteImport.update({
-  id: '/api/query-builder/run',
-  path: '/api/query-builder/run',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiQueryBuilderMetadataRoute = ApiQueryBuilderMetadataRouteImport.update({
-  id: '/api/query-builder/metadata',
-  path: '/api/query-builder/metadata',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGithubScanRoute = ApiGithubScanRouteImport.update({
-  id: '/api/github/scan',
-  path: '/api/github/scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGithubReposRoute = ApiGithubReposRouteImport.update({
-  id: '/api/github/repos',
-  path: '/api/github/repos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGithubApplyRoute = ApiGithubApplyRouteImport.update({
-  id: '/api/github/apply',
-  path: '/api/github/apply',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGithubAnalyzeRoute = ApiGithubAnalyzeRouteImport.update({
-  id: '/api/github/analyze',
-  path: '/api/github/analyze',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiConnectionsTestRoute = ApiConnectionsTestRouteImport.update({
-  id: '/api/connections/test',
-  path: '/api/connections/test',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiConnectionsSchemaRoute = ApiConnectionsSchemaRouteImport.update({
-  id: '/api/connections/schema',
-  path: '/api/connections/schema',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
-  id: '/api/auth/register',
-  path: '/api/auth/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
-  id: '/api/auth/login',
-  path: '/api/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiArchitectGenerateBackendRoute =
-  ApiArchitectGenerateBackendRouteImport.update({
-    id: '/api/architect/generate-backend',
-    path: '/api/architect/generate-backend',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiArchitectAnalyzeRepoRoute = ApiArchitectAnalyzeRepoRouteImport.update({
-  id: '/api/architect/analyze-repo',
-  path: '/api/architect/analyze-repo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiSummaryRoute = ApiAiSummaryRouteImport.update({
-  id: '/api/ai/summary',
-  path: '/api/ai/summary',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
-  id: '/api/ai/generate',
-  path: '/api/ai/generate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardArchitectSecurityRoute =
-  DashboardArchitectSecurityRouteImport.update({
-    id: '/security',
-    path: '/security',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
-const DashboardArchitectRepositoryRoute =
-  DashboardArchitectRepositoryRouteImport.update({
-    id: '/repository',
-    path: '/repository',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
-const DashboardArchitectQueryRoute = DashboardArchitectQueryRouteImport.update({
-  id: '/query',
-  path: '/query',
-  getParentRoute: () => DashboardArchitectRoute,
-} as any)
-const DashboardArchitectMigrationRoute =
-  DashboardArchitectMigrationRouteImport.update({
-    id: '/migration',
-    path: '/migration',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
-const DashboardArchitectInsightsRoute =
-  DashboardArchitectInsightsRouteImport.update({
-    id: '/insights',
-    path: '/insights',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
-const DashboardArchitectImprovementsRoute =
-  DashboardArchitectImprovementsRouteImport.update({
-    id: '/improvements',
-    path: '/improvements',
-    getParentRoute: () => DashboardArchitectRoute,
-  } as any)
-const DashboardArchitectDocsRoute = DashboardArchitectDocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => DashboardArchitectRoute,
-} as any)
-const DashboardArchitectDatabaseRoute =
-  DashboardArchitectDatabaseRouteImport.update({
-    id: '/database',
-    path: '/database',
+const DashboardArchitectAnalysisRoute =
+  DashboardArchitectAnalysisRouteImport.update({
+    id: '/analysis',
+    path: '/analysis',
     getParentRoute: () => DashboardArchitectRoute,
   } as any)
 const DashboardArchitectCorrelationRoute =
@@ -242,20 +126,136 @@ const DashboardArchitectCorrelationRoute =
     path: '/correlation',
     getParentRoute: () => DashboardArchitectRoute,
   } as any)
-const DashboardArchitectAnalysisRoute =
-  DashboardArchitectAnalysisRouteImport.update({
-    id: '/analysis',
-    path: '/analysis',
+const DashboardArchitectDatabaseRoute =
+  DashboardArchitectDatabaseRouteImport.update({
+    id: '/database',
+    path: '/database',
     getParentRoute: () => DashboardArchitectRoute,
   } as any)
-const ApiGithubOauthStartRoute = ApiGithubOauthStartRouteImport.update({
-  id: '/api/github/oauth/start',
-  path: '/api/github/oauth/start',
+const DashboardArchitectDocsRoute = DashboardArchitectDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => DashboardArchitectRoute,
+} as any)
+const DashboardArchitectImprovementsRoute =
+  DashboardArchitectImprovementsRouteImport.update({
+    id: '/improvements',
+    path: '/improvements',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectInsightsRoute =
+  DashboardArchitectInsightsRouteImport.update({
+    id: '/insights',
+    path: '/insights',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectMigrationRoute =
+  DashboardArchitectMigrationRouteImport.update({
+    id: '/migration',
+    path: '/migration',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectQueryRoute = DashboardArchitectQueryRouteImport.update({
+  id: '/query',
+  path: '/query',
+  getParentRoute: () => DashboardArchitectRoute,
+} as any)
+const DashboardArchitectRepositoryRoute =
+  DashboardArchitectRepositoryRouteImport.update({
+    id: '/repository',
+    path: '/repository',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const DashboardArchitectSecurityRoute =
+  DashboardArchitectSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
+    getParentRoute: () => DashboardArchitectRoute,
+  } as any)
+const ApiAiGenerateRoute = ApiAiGenerateRouteImport.update({
+  id: '/api/ai/generate',
+  path: '/api/ai/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAiSummaryRoute = ApiAiSummaryRouteImport.update({
+  id: '/api/ai/summary',
+  path: '/api/ai/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiArchitectAnalyzeRepoRoute = ApiArchitectAnalyzeRepoRouteImport.update({
+  id: '/api/architect/analyze-repo',
+  path: '/api/architect/analyze-repo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiArchitectGenerateBackendRoute =
+  ApiArchitectGenerateBackendRouteImport.update({
+    id: '/api/architect/generate-backend',
+    path: '/api/architect/generate-backend',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
+  id: '/api/auth/register',
+  path: '/api/auth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConnectionsSchemaRoute = ApiConnectionsSchemaRouteImport.update({
+  id: '/api/connections/schema',
+  path: '/api/connections/schema',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConnectionsTestRoute = ApiConnectionsTestRouteImport.update({
+  id: '/api/connections/test',
+  path: '/api/connections/test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubAnalyzeRoute = ApiGithubAnalyzeRouteImport.update({
+  id: '/api/github/analyze',
+  path: '/api/github/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubApplyRoute = ApiGithubApplyRouteImport.update({
+  id: '/api/github/apply',
+  path: '/api/github/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubReposRoute = ApiGithubReposRouteImport.update({
+  id: '/api/github/repos',
+  path: '/api/github/repos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubScanRoute = ApiGithubScanRouteImport.update({
+  id: '/api/github/scan',
+  path: '/api/github/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryBuilderMetadataRoute = ApiQueryBuilderMetadataRouteImport.update({
+  id: '/api/query-builder/metadata',
+  path: '/api/query-builder/metadata',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryBuilderRunRoute = ApiQueryBuilderRunRouteImport.update({
+  id: '/api/query-builder/run',
+  path: '/api/query-builder/run',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryBuilderSavedRoute = ApiQueryBuilderSavedRouteImport.update({
+  id: '/api/query-builder/saved',
+  path: '/api/query-builder/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubOauthCallbackRoute = ApiGithubOauthCallbackRouteImport.update({
   id: '/api/github/oauth/callback',
   path: '/api/github/oauth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubOauthStartRoute = ApiGithubOauthStartRouteImport.update({
+  id: '/api/github/oauth/start',
+  path: '/api/github/oauth/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -535,11 +535,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard': {
@@ -549,60 +549,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_dashboard/schema': {
-      id: '/_dashboard/schema'
-      path: '/schema'
-      fullPath: '/schema'
-      preLoaderRoute: typeof DashboardSchemaRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/query-builder': {
-      id: '/_dashboard/query-builder'
-      path: '/query-builder'
-      fullPath: '/query-builder'
-      preLoaderRoute: typeof DashboardQueryBuilderRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/profile': {
-      id: '/_dashboard/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof DashboardProfileRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/history': {
-      id: '/_dashboard/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof DashboardHistoryRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/github': {
-      id: '/_dashboard/github'
-      path: '/github'
-      fullPath: '/github'
-      preLoaderRoute: typeof DashboardGithubRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/connections': {
-      id: '/_dashboard/connections'
-      path: '/connections'
-      fullPath: '/connections'
-      preLoaderRoute: typeof DashboardConnectionsRouteImport
+    '/_dashboard/architect': {
+      id: '/_dashboard/architect'
+      path: '/architect'
+      fullPath: '/architect'
+      preLoaderRoute: typeof DashboardArchitectRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/backend': {
@@ -612,186 +570,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardBackendRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/architect': {
-      id: '/_dashboard/architect'
-      path: '/architect'
-      fullPath: '/architect'
-      preLoaderRoute: typeof DashboardArchitectRouteImport
+    '/_dashboard/connections': {
+      id: '/_dashboard/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof DashboardConnectionsRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/github': {
+      id: '/_dashboard/github'
+      path: '/github'
+      fullPath: '/github'
+      preLoaderRoute: typeof DashboardGithubRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/history': {
+      id: '/_dashboard/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof DashboardHistoryRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/profile': {
+      id: '/_dashboard/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof DashboardProfileRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/query-builder': {
+      id: '/_dashboard/query-builder'
+      path: '/query-builder'
+      fullPath: '/query-builder'
+      preLoaderRoute: typeof DashboardQueryBuilderRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/schema': {
+      id: '/_dashboard/schema'
+      path: '/schema'
+      fullPath: '/schema'
+      preLoaderRoute: typeof DashboardSchemaRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_dashboard/architect/': {
       id: '/_dashboard/architect/'
       path: '/'
       fullPath: '/architect/'
       preLoaderRoute: typeof DashboardArchitectIndexRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/api/query-builder/saved': {
-      id: '/api/query-builder/saved'
-      path: '/api/query-builder/saved'
-      fullPath: '/api/query-builder/saved'
-      preLoaderRoute: typeof ApiQueryBuilderSavedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/query-builder/run': {
-      id: '/api/query-builder/run'
-      path: '/api/query-builder/run'
-      fullPath: '/api/query-builder/run'
-      preLoaderRoute: typeof ApiQueryBuilderRunRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/query-builder/metadata': {
-      id: '/api/query-builder/metadata'
-      path: '/api/query-builder/metadata'
-      fullPath: '/api/query-builder/metadata'
-      preLoaderRoute: typeof ApiQueryBuilderMetadataRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/github/scan': {
-      id: '/api/github/scan'
-      path: '/api/github/scan'
-      fullPath: '/api/github/scan'
-      preLoaderRoute: typeof ApiGithubScanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/github/repos': {
-      id: '/api/github/repos'
-      path: '/api/github/repos'
-      fullPath: '/api/github/repos'
-      preLoaderRoute: typeof ApiGithubReposRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/github/apply': {
-      id: '/api/github/apply'
-      path: '/api/github/apply'
-      fullPath: '/api/github/apply'
-      preLoaderRoute: typeof ApiGithubApplyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/github/analyze': {
-      id: '/api/github/analyze'
-      path: '/api/github/analyze'
-      fullPath: '/api/github/analyze'
-      preLoaderRoute: typeof ApiGithubAnalyzeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/connections/test': {
-      id: '/api/connections/test'
-      path: '/api/connections/test'
-      fullPath: '/api/connections/test'
-      preLoaderRoute: typeof ApiConnectionsTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/connections/schema': {
-      id: '/api/connections/schema'
-      path: '/api/connections/schema'
-      fullPath: '/api/connections/schema'
-      preLoaderRoute: typeof ApiConnectionsSchemaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/register': {
-      id: '/api/auth/register'
-      path: '/api/auth/register'
-      fullPath: '/api/auth/register'
-      preLoaderRoute: typeof ApiAuthRegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/login': {
-      id: '/api/auth/login'
-      path: '/api/auth/login'
-      fullPath: '/api/auth/login'
-      preLoaderRoute: typeof ApiAuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/architect/generate-backend': {
-      id: '/api/architect/generate-backend'
-      path: '/api/architect/generate-backend'
-      fullPath: '/api/architect/generate-backend'
-      preLoaderRoute: typeof ApiArchitectGenerateBackendRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/architect/analyze-repo': {
-      id: '/api/architect/analyze-repo'
-      path: '/api/architect/analyze-repo'
-      fullPath: '/api/architect/analyze-repo'
-      preLoaderRoute: typeof ApiArchitectAnalyzeRepoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/summary': {
-      id: '/api/ai/summary'
-      path: '/api/ai/summary'
-      fullPath: '/api/ai/summary'
-      preLoaderRoute: typeof ApiAiSummaryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/generate': {
-      id: '/api/ai/generate'
-      path: '/api/ai/generate'
-      fullPath: '/api/ai/generate'
-      preLoaderRoute: typeof ApiAiGenerateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_dashboard/architect/security': {
-      id: '/_dashboard/architect/security'
-      path: '/security'
-      fullPath: '/architect/security'
-      preLoaderRoute: typeof DashboardArchitectSecurityRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/repository': {
-      id: '/_dashboard/architect/repository'
-      path: '/repository'
-      fullPath: '/architect/repository'
-      preLoaderRoute: typeof DashboardArchitectRepositoryRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/query': {
-      id: '/_dashboard/architect/query'
-      path: '/query'
-      fullPath: '/architect/query'
-      preLoaderRoute: typeof DashboardArchitectQueryRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/migration': {
-      id: '/_dashboard/architect/migration'
-      path: '/migration'
-      fullPath: '/architect/migration'
-      preLoaderRoute: typeof DashboardArchitectMigrationRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/insights': {
-      id: '/_dashboard/architect/insights'
-      path: '/insights'
-      fullPath: '/architect/insights'
-      preLoaderRoute: typeof DashboardArchitectInsightsRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/improvements': {
-      id: '/_dashboard/architect/improvements'
-      path: '/improvements'
-      fullPath: '/architect/improvements'
-      preLoaderRoute: typeof DashboardArchitectImprovementsRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/docs': {
-      id: '/_dashboard/architect/docs'
-      path: '/docs'
-      fullPath: '/architect/docs'
-      preLoaderRoute: typeof DashboardArchitectDocsRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/database': {
-      id: '/_dashboard/architect/database'
-      path: '/database'
-      fullPath: '/architect/database'
-      preLoaderRoute: typeof DashboardArchitectDatabaseRouteImport
-      parentRoute: typeof DashboardArchitectRoute
-    }
-    '/_dashboard/architect/correlation': {
-      id: '/_dashboard/architect/correlation'
-      path: '/correlation'
-      fullPath: '/architect/correlation'
-      preLoaderRoute: typeof DashboardArchitectCorrelationRouteImport
       parentRoute: typeof DashboardArchitectRoute
     }
     '/_dashboard/architect/analysis': {
@@ -801,11 +633,172 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardArchitectAnalysisRouteImport
       parentRoute: typeof DashboardArchitectRoute
     }
-    '/api/github/oauth/start': {
-      id: '/api/github/oauth/start'
-      path: '/api/github/oauth/start'
-      fullPath: '/api/github/oauth/start'
-      preLoaderRoute: typeof ApiGithubOauthStartRouteImport
+    '/_dashboard/architect/correlation': {
+      id: '/_dashboard/architect/correlation'
+      path: '/correlation'
+      fullPath: '/architect/correlation'
+      preLoaderRoute: typeof DashboardArchitectCorrelationRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/database': {
+      id: '/_dashboard/architect/database'
+      path: '/database'
+      fullPath: '/architect/database'
+      preLoaderRoute: typeof DashboardArchitectDatabaseRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/docs': {
+      id: '/_dashboard/architect/docs'
+      path: '/docs'
+      fullPath: '/architect/docs'
+      preLoaderRoute: typeof DashboardArchitectDocsRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/improvements': {
+      id: '/_dashboard/architect/improvements'
+      path: '/improvements'
+      fullPath: '/architect/improvements'
+      preLoaderRoute: typeof DashboardArchitectImprovementsRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/insights': {
+      id: '/_dashboard/architect/insights'
+      path: '/insights'
+      fullPath: '/architect/insights'
+      preLoaderRoute: typeof DashboardArchitectInsightsRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/migration': {
+      id: '/_dashboard/architect/migration'
+      path: '/migration'
+      fullPath: '/architect/migration'
+      preLoaderRoute: typeof DashboardArchitectMigrationRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/query': {
+      id: '/_dashboard/architect/query'
+      path: '/query'
+      fullPath: '/architect/query'
+      preLoaderRoute: typeof DashboardArchitectQueryRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/repository': {
+      id: '/_dashboard/architect/repository'
+      path: '/repository'
+      fullPath: '/architect/repository'
+      preLoaderRoute: typeof DashboardArchitectRepositoryRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/_dashboard/architect/security': {
+      id: '/_dashboard/architect/security'
+      path: '/security'
+      fullPath: '/architect/security'
+      preLoaderRoute: typeof DashboardArchitectSecurityRouteImport
+      parentRoute: typeof DashboardArchitectRoute
+    }
+    '/api/ai/generate': {
+      id: '/api/ai/generate'
+      path: '/api/ai/generate'
+      fullPath: '/api/ai/generate'
+      preLoaderRoute: typeof ApiAiGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ai/summary': {
+      id: '/api/ai/summary'
+      path: '/api/ai/summary'
+      fullPath: '/api/ai/summary'
+      preLoaderRoute: typeof ApiAiSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/architect/analyze-repo': {
+      id: '/api/architect/analyze-repo'
+      path: '/api/architect/analyze-repo'
+      fullPath: '/api/architect/analyze-repo'
+      preLoaderRoute: typeof ApiArchitectAnalyzeRepoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/architect/generate-backend': {
+      id: '/api/architect/generate-backend'
+      path: '/api/architect/generate-backend'
+      fullPath: '/api/architect/generate-backend'
+      preLoaderRoute: typeof ApiArchitectGenerateBackendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/register': {
+      id: '/api/auth/register'
+      path: '/api/auth/register'
+      fullPath: '/api/auth/register'
+      preLoaderRoute: typeof ApiAuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/connections/schema': {
+      id: '/api/connections/schema'
+      path: '/api/connections/schema'
+      fullPath: '/api/connections/schema'
+      preLoaderRoute: typeof ApiConnectionsSchemaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/connections/test': {
+      id: '/api/connections/test'
+      path: '/api/connections/test'
+      fullPath: '/api/connections/test'
+      preLoaderRoute: typeof ApiConnectionsTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/analyze': {
+      id: '/api/github/analyze'
+      path: '/api/github/analyze'
+      fullPath: '/api/github/analyze'
+      preLoaderRoute: typeof ApiGithubAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/apply': {
+      id: '/api/github/apply'
+      path: '/api/github/apply'
+      fullPath: '/api/github/apply'
+      preLoaderRoute: typeof ApiGithubApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/repos': {
+      id: '/api/github/repos'
+      path: '/api/github/repos'
+      fullPath: '/api/github/repos'
+      preLoaderRoute: typeof ApiGithubReposRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/scan': {
+      id: '/api/github/scan'
+      path: '/api/github/scan'
+      fullPath: '/api/github/scan'
+      preLoaderRoute: typeof ApiGithubScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-builder/metadata': {
+      id: '/api/query-builder/metadata'
+      path: '/api/query-builder/metadata'
+      fullPath: '/api/query-builder/metadata'
+      preLoaderRoute: typeof ApiQueryBuilderMetadataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-builder/run': {
+      id: '/api/query-builder/run'
+      path: '/api/query-builder/run'
+      fullPath: '/api/query-builder/run'
+      preLoaderRoute: typeof ApiQueryBuilderRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-builder/saved': {
+      id: '/api/query-builder/saved'
+      path: '/api/query-builder/saved'
+      fullPath: '/api/query-builder/saved'
+      preLoaderRoute: typeof ApiQueryBuilderSavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github/oauth/callback': {
@@ -813,6 +806,13 @@ declare module '@tanstack/react-router' {
       path: '/api/github/oauth/callback'
       fullPath: '/api/github/oauth/callback'
       preLoaderRoute: typeof ApiGithubOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github/oauth/start': {
+      id: '/api/github/oauth/start'
+      path: '/api/github/oauth/start'
+      fullPath: '/api/github/oauth/start'
+      preLoaderRoute: typeof ApiGithubOauthStartRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

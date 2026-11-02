@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPagedQueries, compileQuery, QueryValidationError } from "./compile";
-import { emptyDefinition, QueryDefinitionSchema, type CatalogMeta, type QueryDefinition } from "./definition";
+import { emptyDefinition, QueryDefinitionSchema, type CatalogMeta, type FilterCondition, type QueryDefinition } from "./definition";
 
 const meta: CatalogMeta = {
   tables: [
@@ -155,7 +155,7 @@ describe("compileQuery", () => {
     ["not_in", { values: [3] }, `NOT ("ms"."day_number"::text = ANY($1::text[]))`, ["3"]],
   ] as const)("operator %s", (op, extra, frag, firstParam) => {
     const d = exampleDef();
-    d.where.items.push({ kind: "cond", id: "c", alias: "ms", column: "day_number", op, ...extra });
+    d.where.items.push({ kind: "cond", id: "c", alias: "ms", column: "day_number", op, ...(extra as object) } as FilterCondition);
     const c = compileQuery(d, meta);
     expect(c.sql).toContain(frag);
     if (firstParam !== undefined) expect(c.params[0]).toEqual(firstParam);
