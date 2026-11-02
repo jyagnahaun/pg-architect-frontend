@@ -94,6 +94,7 @@ export function UnifiedConnectionSection() {
     // Seed knowledge if empty
     if (!knowledge) {
       setKnowledge({
+        modules: [],
         version: 1,
         sourceRepo: currentRepo.full_name,
         sourceBranch: currentRepo.default_branch,

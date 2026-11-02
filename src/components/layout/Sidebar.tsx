@@ -1,7 +1,7 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Database, Table2, History, GitBranch, Brain, Server } from "lucide-react";
+import { Database, Table2, History, GitBranch, Brain, Server, Workflow } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
 
 const NAV = [
@@ -9,6 +9,7 @@ const NAV = [
   { to: "/architect", label: "Database Architect AI", icon: Brain },
   { to: "/backend", label: "Backend Generation", icon: Server },
   { to: "/schema", label: "Schema", icon: Table2 },
+  { to: "/query-builder", label: "Query Builder", icon: Workflow },
   { to: "/github", label: "GitHub Import", icon: GitBranch },
   { to: "/history", label: "History", icon: History },
 ] as const;
