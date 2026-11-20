@@ -39,7 +39,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={`shrink-0 bg-black flex flex-col justify-between border-r border-white/5 transition-all duration-300 ${isCollapsed ? "w-16" : "w-60"}`}>
+    <aside className={`shrink-0 bg-bg-base flex flex-col justify-between border-r border-border-subtle transition-all duration-300 w-16 ${isCollapsed ? "md:w-16" : "md:w-60"}`}>
       <div className="flex flex-col">
         {/* Branding header: toggles collapsed state */}
         <div className="px-4 pt-5 pb-3">
@@ -53,7 +53,7 @@ export function Sidebar() {
               <Database className="h-3.5 w-3.5 text-white" />
             </div>
             {!isCollapsed && (
-              <span className="font-display text-sm font-semibold tracking-tight text-[#e6edf3] animate-in fade-in duration-200">
+              <span className="hidden md:inline font-display text-sm font-semibold text-text-primary animate-in fade-in duration-200">
                 Schema<span className="italic font-normal text-[#93c5fd]">Pilot</span>
               </span>
             )}
@@ -61,7 +61,7 @@ export function Sidebar() {
         </div>
 
         {!isCollapsed && (
-          <div className="px-4 pt-2 pb-1.5 animate-in fade-in duration-200">
+          <div className="hidden md:block px-4 pt-2 pb-1.5 animate-in fade-in duration-200">
             <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] px-2">
               Workspace
             </div>
@@ -80,13 +80,14 @@ export function Sidebar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`bolt-nav-item ${isCollapsed ? "justify-center px-0 h-10 w-10 mx-auto" : ""}`}
+                className={`bolt-nav-item justify-center px-0 h-10 w-10 mx-auto ${isCollapsed ? "" : "md:justify-start md:px-3 md:w-full"}`}
                 data-active={isActive ? "true" : "false"}
-                title={isCollapsed ? item.label : undefined}
+                title={item.label}
+                aria-label={item.label}
               >
                 <Icon className="h-[15px] w-[15px] opacity-80 shrink-0" />
                 {!isCollapsed && (
-                  <span className="font-medium animate-in fade-in duration-200">{item.label}</span>
+                  <span className="hidden md:inline font-medium animate-in fade-in duration-200">{item.label}</span>
                 )}
               </Link>
             );
@@ -107,7 +108,7 @@ export function Sidebar() {
             )}
           </div>
         ) : (
-          <div className="w-full rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 animate-in fade-in duration-200">
+          <div className="hidden md:block w-full rounded-xl border border-border-subtle bg-bg-surface p-3 animate-in fade-in duration-200">
             <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] mb-2">
               Active Database
             </div>

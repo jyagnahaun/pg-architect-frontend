@@ -7,6 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
 
 const ROUTE_INFO: Record<string, { title: string; description: string }> = {
+  "/database-compare": {
+    title: "Database Comparison",
+    description: "PostgreSQL Object Lifecycle Pipeline",
+  },
   "/architect/insights": {
     title: "AI Insights",
     description: "Top database problems, drift and repository/database mismatches, ranked by impact.",
@@ -92,12 +96,12 @@ export function Header() {
 
 
   return (
-    <header className="h-14 shrink-0 bg-[#0d1117] border-b border-white/5 flex items-center justify-between px-6 z-30">
+    <header className="h-14 shrink-0 bg-bg-surface border-b border-border-subtle flex items-center justify-between gap-2 px-3 md:px-6 z-30">
       {/* Left: Page Details */}
       <div className="flex items-center min-w-0">
         <div className="flex flex-col min-w-0">
-          <h2 className="page-title text-[13px] font-semibold leading-tight text-[#e6edf3]">{activeRoute.title}</h2>
-          <p className="text-[10px] text-[#6e7681] truncate max-w-[320px] md:max-w-[480px] mt-0.5">
+          <h2 className="page-title text-[13px] font-semibold leading-tight text-text-primary">{activeRoute.title}</h2>
+          <p className="hidden sm:block text-[10px] text-text-muted truncate max-w-[320px] md:max-w-[480px] mt-0.5">
             {activeRoute.description}
           </p>
         </div>
@@ -116,7 +120,7 @@ export function Header() {
         </button>
 
         {/* Model Selector */}
-        <div className="relative">
+        <div className="relative hidden md:block">
           <button
             type="button"
             onClick={() => setModelOpen((v) => !v)}

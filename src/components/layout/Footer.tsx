@@ -14,17 +14,17 @@ export function Footer() {
   };
 
   return (
-    <footer className="h-8 shrink-0 border-t border-white/8 bg-[#0d1117] flex items-center justify-between px-6 z-30 text-[10px] text-[#8b949e] font-mono">
+    <footer className="h-8 shrink-0 border-t border-border-subtle bg-bg-surface flex items-center justify-between px-3 md:px-6 z-30 text-[10px] text-text-muted font-mono">
       {/* Left: Copyright */}
       <div className="flex items-center gap-1.5">
         <span>© 2026 SchemaPilot.</span>
-        <span className="flex items-center gap-1">
+        <span className="hidden lg:flex items-center gap-1">
           Made with <Heart className="h-2.5 w-2.5 text-[#ef4444] fill-[#ef4444]" /> for database engineers.
         </span>
       </div>
 
       {/* Right: Service Statuses */}
-      <div className="flex items-center gap-4">
+      <div className="hidden lg:flex items-center gap-4">
         {/* AI Provider Status */}
         <div className="flex items-center gap-1.5">
           <Cpu className="h-3 w-3 text-[#3b82f6]" />

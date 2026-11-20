@@ -1,4 +1,5 @@
 # PostgreSQL Object Lifecycle Pipeline
+- [x] Recheck all 20 pipeline tabs and available controls on desktop/phone in both themes; correct phone navigation, header and button contrast.
 - [x] Build catalog snapshots, normalized differences, and guarded SQL generation.
 - [x] Add comparison page, column matrix, filters, selection, direction, and exports.
 - [x] Add encrypted comparison storage, authenticated apply, dry run, audit, and re-verification.
