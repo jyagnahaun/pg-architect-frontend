@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Eye, KeyRound, Link2, Loader2, Plus, RefreshCw, Search, Table2 } from "lucide-react";
 import type { CatalogMeta, TableMeta } from "@/lib/query-builder/definition";
+import { ConnectionSelector } from "./ConnectionSelector";
 
 interface Props {
   meta: CatalogMeta | null;
@@ -8,9 +9,10 @@ interface Props {
   error: string | null;
   onRefresh: () => void;
   onAdd: (t: TableMeta) => void;
+  onSelectConnection?: (id: string) => void;
 }
 
-export function ExplorerSidebar({ meta, loading, error, onRefresh, onAdd }: Props) {
+export function ExplorerSidebar({ meta, loading, error, onRefresh, onAdd, onSelectConnection }: Props) {
   const [q, setQ] = useState("");
   const [colQ, setColQ] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -37,6 +39,9 @@ export function ExplorerSidebar({ meta, loading, error, onRefresh, onAdd }: Prop
         <button type="button" onClick={onRefresh} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Refresh tables">
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
         </button>
+      </div>
+      <div className="border-b border-border p-2">
+        <ConnectionSelector variant="sidebar" onSelect={onSelectConnection} />
       </div>
       <div className="space-y-1.5 border-b border-border p-2">
         <div className="relative">

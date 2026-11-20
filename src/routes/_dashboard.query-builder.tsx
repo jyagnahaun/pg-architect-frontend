@@ -20,6 +20,7 @@ import { DesignGrid } from "@/components/query-builder/DesignGrid";
 import { FilterBuilder } from "@/components/query-builder/FilterBuilder";
 import { ResultsGrid } from "@/components/query-builder/ResultsGrid";
 import { OpenQueryDialog, SaveQueryDialog } from "@/components/query-builder/SavedQueriesDialog";
+import { ConnectionSelector } from "@/components/query-builder/ConnectionSelector";
 
 const MonacoEditor = lazy(async () => ({ default: (await import("@/components/ui/MonacoEditor")).MonacoEditor }));
 
@@ -43,6 +44,8 @@ const sepCls = "bg-border data-[resize-handle-state=hover]:bg-primary data-[resi
 
 function QueryBuilderPage() {
   const active = useConnectionStore((s) => s.connections.find((c) => c.id === s.activeConnectionId) ?? null);
+  const setActiveConnection = useConnectionStore((s) => s.setActive);
+
   const connectionString = useMemo(() => {
     if (!active || (active.dbType && active.dbType !== "postgresql") || !active.password) return null;
     return buildConnectionString({ host: active.host, port: active.port, database: active.database, username: active.username, password: active.password, sslMode: active.sslMode });
@@ -50,6 +53,19 @@ function QueryBuilderPage() {
 
   const { def, revision, tenant, savedId, savedName, savedDescription, dirty } = useQueryBuilder();
   const qb = useQueryBuilder.getState;
+
+  const handleSelectConnection = (id: string) => {
+    if (id === active?.id) return;
+    if (def.tables.length > 0) {
+      if (!confirm("Switching database connection will clear the current canvas. Continue?")) {
+        return;
+      }
+      qb().reset();
+      setResult(null);
+    }
+    setActiveConnection(id);
+    toast.info("Database connection switched");
+  };
 
   const [meta, setMeta] = useState<CatalogMeta | null>(null);
   const [metaLoading, setMetaLoading] = useState(false);
@@ -64,7 +80,13 @@ function QueryBuilderPage() {
   const [runError, setRunError] = useState<{ message: string; details: string[] } | null>(null);
   const [sort, setSort] = useState<{ column: string | null; dir: "asc" | "desc" }>({ column: null, dir: "asc" });
   const [search, setSearch] = useState("");
-  const [autoPreview, setAutoPreview] = useState(false);
+  const [autoPreview, setAutoPreview] = useState(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("qb_auto_preview");
+      if (saved !== null) return saved === "true";
+    }
+    return true;
+  });
   const [saveOpen, setSaveOpen] = useState(false);
   const [openOpen, setOpenOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -100,18 +122,20 @@ function QueryBuilderPage() {
         setSql("");
         setSqlIssues(e instanceof ApiError && e.details.length ? e.details : [e instanceof Error ? e.message : String(e)]);
       }
-    }, 300);
+    }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision, connectionString]);
 
   const run = useCallback(
-    async (opts?: { page?: number; sort?: typeof sort; search?: string; pageSize?: number }) => {
+    async (opts?: { page?: number; sort?: typeof sort; search?: string; pageSize?: number; switchToResults?: boolean }) => {
       if (!connectionString) return;
       const seq = ++runSeq.current;
       setRunning(true);
       setRunError(null);
-      setTab("results");
+      if (opts?.switchToResults !== false) {
+        setTab("results");
+      }
       const s = opts?.sort ?? sort;
       try {
         const r = await qbApi.run(connectionString, qb().def, qb().tenant, {
@@ -124,7 +148,9 @@ function QueryBuilderPage() {
         if (seq === runSeq.current) setResult(r);
       } catch (e) {
         if (seq === runSeq.current) {
-          setResult(null);
+          if (opts?.switchToResults !== false) {
+            setResult(null);
+          }
           setRunError({ message: e instanceof Error ? e.message : String(e), details: e instanceof ApiError ? e.details : [] });
         }
       } finally {
@@ -134,13 +160,13 @@ function QueryBuilderPage() {
     [connectionString, sort, search, qb],
   );
 
-  // Debounced auto-preview; ignores pure canvas moves because they don't bump `revision`.
+  // Debounced auto-preview on logical changes (tables, joins, fields, filters); ignores pure canvas moves.
   useEffect(() => {
     if (!autoPreview || def.tables.length === 0 || def.fields.length === 0) return;
-    const t = setTimeout(() => void run({ page: 0 }), 800);
+    const t = setTimeout(() => void run({ page: 0, switchToResults: false }), 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revision, autoPreview]);
+  }, [revision, autoPreview, connectionString]);
 
   const addFromExplorer = (t: TableMeta) => {
     const n = def.tables.length;
@@ -190,17 +216,24 @@ function QueryBuilderPage() {
 
   if (!active || !connectionString) {
     return (
-      <div className="flex h-full items-center justify-center p-8">
-        <div className="max-w-md rounded-xl border border-border bg-card p-6 text-center">
+      <div className="flex h-full items-center justify-center p-8 bg-background">
+        <div className="max-w-md w-full rounded-xl border border-border bg-card p-6 text-center space-y-4 shadow-sm">
           <h1 className="text-lg font-semibold">Visual Query Builder</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {!active
-              ? "Choose a PostgreSQL connection first."
+              ? "Select an existing database connection below to start visual query design."
               : active.dbType && active.dbType !== "postgresql"
-                ? "The query builder works with PostgreSQL connections. Switch the active connection."
-                : "Re-enter the password for this connection to browse its tables."}
+                ? `The visual query builder currently supports PostgreSQL connections (active is ${active.dbType}). Switch to a PostgreSQL connection below:`
+                : "A valid connection password is required to browse tables and run queries. Select a connection or update its password on Connections page."}
           </p>
-          <Button asChild className="mt-4"><Link to="/connections">Go to Connections</Link></Button>
+          <div className="text-left pt-1">
+            <ConnectionSelector variant="card" onSelect={handleSelectConnection} />
+          </div>
+          <div className="pt-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/connections">Manage Connections in Settings</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -220,6 +253,7 @@ function QueryBuilderPage() {
         <h1 className="mr-2 text-sm font-semibold">
           Query Builder{savedName && <span className="font-normal text-muted-foreground"> · {savedName}{dirty ? " •" : ""}</span>}
         </h1>
+        <ConnectionSelector variant="toolbar" onSelect={handleSelectConnection} className="mr-1" />
         <Button size="sm" variant="ghost" onClick={() => { if (!dirty || confirm("Discard unsaved changes?")) { qb().reset(); setResult(null); } }}>
           <FilePlus2 className="mr-1 h-4 w-4" />New
         </Button>
@@ -244,8 +278,18 @@ function QueryBuilderPage() {
           <RotateCcw className="mr-1 h-4 w-4" />Reset canvas
         </Button>
         <TenantPopover />
-        <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-          <input type="checkbox" checked={autoPreview} onChange={(e) => setAutoPreview(e.target.checked)} /> Auto-preview
+        <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={autoPreview}
+            onChange={(e) => {
+              const val = e.target.checked;
+              setAutoPreview(val);
+              if (typeof window !== "undefined") {
+                localStorage.setItem("qb_auto_preview", String(val));
+              }
+            }}
+          /> Auto-preview
         </label>
       </div>
 
@@ -253,7 +297,14 @@ function QueryBuilderPage() {
         {explorerOpen && (
           <>
             <Panel defaultSize="20%" minSize="12%" maxSize="40%">
-              <ExplorerSidebar meta={meta} loading={metaLoading} error={metaError} onRefresh={() => void loadMeta()} onAdd={addFromExplorer} />
+              <ExplorerSidebar
+                meta={meta}
+                loading={metaLoading}
+                error={metaError}
+                onRefresh={() => void loadMeta()}
+                onAdd={addFromExplorer}
+                onSelectConnection={handleSelectConnection}
+              />
             </Panel>
             <Separator className={`w-px ${sepCls}`} />
           </>

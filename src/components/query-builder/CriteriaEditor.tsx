@@ -24,6 +24,7 @@ function ValueInput({ family, value, onChange, label }: { family: string; value:
   return (
     <input
       aria-label={label}
+      placeholder={family === "number" ? "e.g. 10" : family === "date" ? "YYYY-MM-DD" : "value…"}
       className={`${inputCls} w-full`}
       type={family === "number" ? "number" : family === "date" ? "date" : "text"}
       value={value === undefined || value === null ? "" : String(value)}

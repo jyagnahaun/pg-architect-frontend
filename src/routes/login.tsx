@@ -108,9 +108,10 @@ function LoginPage() {
           <div className="font-display text-sm font-semibold">
             {mode === "login" ? "Sign in" : "Create account"}
           </div>
-          <div className="flex gap-0.5 rounded-full bg-white/5 border border-white/10 p-0.5 text-[11px]">
+          <div className="flex gap-0.5 rounded-full bg-white/5 border border-white/10 p-0.5 text-[11px]" suppressHydrationWarning>
             <button
               type="button"
+              suppressHydrationWarning
               onClick={() => {
                 setMode("login");
                 setError(null);
@@ -124,6 +125,7 @@ function LoginPage() {
             </button>
             <button
               type="button"
+              suppressHydrationWarning
               onClick={() => {
                 setMode("register");
                 setError(null);
@@ -209,6 +211,7 @@ function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
+              suppressHydrationWarning
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#3b82f6] to-[#2563eb] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(59,130,246,0.45)] hover:shadow-[0_0_32px_rgba(59,130,246,0.65)] transition disabled:opacity-60"
             >
               {submitting

@@ -1,8 +1,16 @@
 // src/components/layout/Sidebar.tsx
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Database, Table2, History, GitBranch, Brain, Server, Workflow, GitCompareArrows } from "lucide-react";
+import { Database, Table2, History, GitBranch, Brain, Server, Workflow, Check, Plus, ChevronUp, GitCompareArrows } from "lucide-react";
 import { useConnectionStore } from "@/stores/connection.store";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const NAV = [
   { to: "/connections", label: "Connections", icon: Database },
@@ -15,13 +23,12 @@ const NAV = [
   { to: "/history", label: "History", icon: History },
 ] as const;
 
-
-
 export function Sidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = useConnectionStore((s) =>
-    s.connections.find((c) => c.id === s.activeConnectionId) ?? null,
-  );
+  const connections = useConnectionStore((s) => s.connections);
+  const activeConnectionId = useConnectionStore((s) => s.activeConnectionId);
+  const setActive = useConnectionStore((s) => s.setActive);
+  const active = connections.find((c) => c.id === activeConnectionId) ?? null;
 
   const [isCollapsed, setIsCollapsed] = useState(() => {
     if (typeof window !== "undefined") {
@@ -39,7 +46,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={`shrink-0 bg-bg-base flex flex-col justify-between border-r border-border-subtle transition-all duration-300 w-16 ${isCollapsed ? "md:w-16" : "md:w-60"}`}>
+    <aside className={`shrink-0 bg-black flex flex-col justify-between border-r border-white/5 transition-all duration-300 ${isCollapsed ? "w-16" : "w-60"}`}>
       <div className="flex flex-col">
         {/* Branding header: toggles collapsed state */}
         <div className="px-4 pt-5 pb-3">
@@ -53,7 +60,7 @@ export function Sidebar() {
               <Database className="h-3.5 w-3.5 text-white" />
             </div>
             {!isCollapsed && (
-              <span className="hidden md:inline font-display text-sm font-semibold text-text-primary animate-in fade-in duration-200">
+              <span className="font-display text-sm font-semibold tracking-tight text-[#e6edf3] animate-in fade-in duration-200">
                 Schema<span className="italic font-normal text-[#93c5fd]">Pilot</span>
               </span>
             )}
@@ -61,7 +68,7 @@ export function Sidebar() {
         </div>
 
         {!isCollapsed && (
-          <div className="hidden md:block px-4 pt-2 pb-1.5 animate-in fade-in duration-200">
+          <div className="px-4 pt-2 pb-1.5 animate-in fade-in duration-200">
             <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] px-2">
               Workspace
             </div>
@@ -80,14 +87,13 @@ export function Sidebar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`bolt-nav-item justify-center px-0 h-10 w-10 mx-auto ${isCollapsed ? "" : "md:justify-start md:px-3 md:w-full"}`}
+                className={`bolt-nav-item ${isCollapsed ? "justify-center px-0 h-10 w-10 mx-auto" : ""}`}
                 data-active={isActive ? "true" : "false"}
-                title={item.label}
-                aria-label={item.label}
+                title={isCollapsed ? item.label : undefined}
               >
                 <Icon className="h-[15px] w-[15px] opacity-80 shrink-0" />
                 {!isCollapsed && (
-                  <span className="hidden md:inline font-medium animate-in fade-in duration-200">{item.label}</span>
+                  <span className="font-medium animate-in fade-in duration-200">{item.label}</span>
                 )}
               </Link>
             );
@@ -97,38 +103,85 @@ export function Sidebar() {
 
       {/* Active Connection card */}
       <div className="p-3 flex justify-center">
-        {isCollapsed ? (
-          <div 
-            className="relative h-10 w-10 rounded-xl border border-white/[0.06] bg-white/[0.02] flex items-center justify-center text-[#8b949e]"
-            title={active ? `Active Database: ${active.label}` : "No connection"}
-          >
-            <Database className="h-4.5 w-4.5" />
-            {active && (
-              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
-            )}
-          </div>
-        ) : (
-          <div className="hidden md:block w-full rounded-xl border border-border-subtle bg-bg-surface p-3 animate-in fade-in duration-200">
-            <div className="text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] mb-2">
-              Active Database
-            </div>
-            {active ? (
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)] shrink-0" />
-                  <div className="font-display text-[13px] font-semibold text-[#e6edf3] truncate">
-                    {active.label}
-                  </div>
-                </div>
-                <div className="text-[#6e7681] truncate font-mono text-[10px] pl-3">
-                  {active.database}
-                </div>
-              </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            {isCollapsed ? (
+              <button
+                type="button"
+                className="relative h-10 w-10 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] flex items-center justify-center text-[#8b949e] hover:text-[#e6edf3] transition cursor-pointer"
+                title={active ? `Active Database: ${active.label} (${active.database})` : "Select database connection"}
+              >
+                <Database className="h-4.5 w-4.5" />
+                {active && (
+                  <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+                )}
+              </button>
             ) : (
-              <div className="text-xs text-[#6e7681] italic">No connection</div>
+              <button
+                type="button"
+                className="w-full text-left rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/10 p-3 animate-in fade-in duration-200 transition cursor-pointer group"
+              >
+                <div className="flex items-center justify-between text-[10px] uppercase font-semibold tracking-[0.14em] text-[#6e7681] mb-2">
+                  <span>Active Database</span>
+                  <ChevronUp className="h-3 w-3 text-[#6e7681] group-hover:text-[#e6edf3] transition" />
+                </div>
+                {active ? (
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)] shrink-0" />
+                      <div className="font-display text-[13px] font-semibold text-[#e6edf3] truncate">
+                        {active.label}
+                      </div>
+                    </div>
+                    <div className="text-[#6e7681] truncate font-mono text-[10px] pl-3">
+                      {active.database}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#6e7681] italic">Select database...</div>
+                )}
+              </button>
             )}
-          </div>
-        )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align={isCollapsed ? "start" : "center"} className="w-60 mb-2">
+            <DropdownMenuLabel className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <span>Switch Database</span>
+              <span className="text-[10px] font-mono lowercase text-muted-foreground">({connections.length})</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {connections.length === 0 ? (
+              <div className="p-3 text-center text-xs text-muted-foreground">No connections configured</div>
+            ) : (
+              <div className="max-h-56 overflow-y-auto">
+                {connections.map((c) => {
+                  const isSelected = c.id === activeConnectionId;
+                  return (
+                    <DropdownMenuItem
+                      key={c.id}
+                      onClick={() => setActive(c.id)}
+                      className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs cursor-pointer ${
+                        isSelected ? "bg-primary/10 text-primary font-medium" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{c.label}</div>
+                        <div className="text-[10px] font-mono text-muted-foreground truncate">{c.database}</div>
+                      </div>
+                      {isSelected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </div>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/connections" className="flex items-center gap-1.5 text-xs text-primary font-medium cursor-pointer">
+                <Plus className="h-3.5 w-3.5" />
+                Manage Connections...
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </aside>
   );

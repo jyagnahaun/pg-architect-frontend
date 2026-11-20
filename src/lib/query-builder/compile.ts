@@ -47,6 +47,7 @@ interface Ctx {
   params: unknown[];
   tables: Map<string, TableMeta>;
   issues: string[];
+  warnings: string[];
 }
 
 function param(ctx: Ctx, v: unknown): string {
@@ -100,8 +101,8 @@ function coerce(v: unknown, col: ColumnMeta): unknown {
 
 function criteriaSql(ctx: Ctx, expr: string, c: Criteria, col: ColumnMeta, isAgg: boolean): string | null {
   const needVal = (x: unknown, label = "value") => {
-    if (x === undefined || x === null || x === "") {
-      ctx.issues.push(`Filter on ${col.name} needs a ${label}`);
+    if (x === undefined || x === null || (typeof x === "string" && x.trim() === "")) {
+      ctx.warnings.push(`Filter on ${col.name} needs a ${label}`);
       return false;
     }
     return true;
@@ -139,9 +140,9 @@ function criteriaSql(ctx: Ctx, expr: string, c: Criteria, col: ColumnMeta, isAgg
     }
     case "in":
     case "not_in": {
-      const vals = (c.values ?? []).filter((x) => x !== "");
+      const vals = (c.values ?? []).filter((x) => x !== undefined && x !== null && String(x).trim() !== "");
       if (vals.length === 0) {
-        ctx.issues.push(`List filter on ${col.name} needs at least one value`);
+        ctx.warnings.push(`List filter on ${col.name} needs at least one value`);
         return null;
       }
       const arr = vals.map((x) => String(castVal(x)));
@@ -266,8 +267,8 @@ export function defaultOutputName(f: { column: string; aggregate?: Aggregate | n
 }
 
 export function compileQuery(def: QueryDefinition, meta: CatalogMeta, tenant?: TenantRule): CompiledQuery {
-  const ctx: Ctx = { params: [], tables: new Map(), issues: [] };
-  const warnings: string[] = [];
+  const ctx: Ctx = { params: [], tables: new Map(), issues: [], warnings: [] };
+  const warnings: string[] = ctx.warnings;
 
   if (def.tables.length === 0) throw new QueryValidationError(["Add at least one table to the canvas"]);
   for (const t of def.tables) {
