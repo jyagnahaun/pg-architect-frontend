@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardArchitectRouteImport } from './routes/_dashboard.architect'
 import { Route as DashboardBackendRouteImport } from './routes/_dashboard.backend'
 import { Route as DashboardConnectionsRouteImport } from './routes/_dashboard.connections'
+import { Route as DashboardDatabaseCompareRouteImport } from './routes/_dashboard.database-compare'
 import { Route as DashboardGithubRouteImport } from './routes/_dashboard.github'
 import { Route as DashboardHistoryRouteImport } from './routes/_dashboard.history'
 import { Route as DashboardProfileRouteImport } from './routes/_dashboard.profile'
@@ -79,6 +80,12 @@ const DashboardConnectionsRoute = DashboardConnectionsRouteImport.update({
   path: '/connections',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardDatabaseCompareRoute =
+  DashboardDatabaseCompareRouteImport.update({
+    id: '/database-compare',
+    path: '/database-compare',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardGithubRoute = DashboardGithubRouteImport.update({
   id: '/github',
   path: '/github',
@@ -265,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/architect': typeof DashboardArchitectRouteWithChildren
   '/backend': typeof DashboardBackendRoute
   '/connections': typeof DashboardConnectionsRoute
+  '/database-compare': typeof DashboardDatabaseCompareRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
@@ -305,6 +313,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/backend': typeof DashboardBackendRoute
   '/connections': typeof DashboardConnectionsRoute
+  '/database-compare': typeof DashboardDatabaseCompareRoute
   '/github': typeof DashboardGithubRoute
   '/history': typeof DashboardHistoryRoute
   '/profile': typeof DashboardProfileRoute
@@ -348,6 +357,7 @@ export interface FileRoutesById {
   '/_dashboard/architect': typeof DashboardArchitectRouteWithChildren
   '/_dashboard/backend': typeof DashboardBackendRoute
   '/_dashboard/connections': typeof DashboardConnectionsRoute
+  '/_dashboard/database-compare': typeof DashboardDatabaseCompareRoute
   '/_dashboard/github': typeof DashboardGithubRoute
   '/_dashboard/history': typeof DashboardHistoryRoute
   '/_dashboard/profile': typeof DashboardProfileRoute
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/architect'
     | '/backend'
     | '/connections'
+    | '/database-compare'
     | '/github'
     | '/history'
     | '/profile'
@@ -431,6 +442,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/backend'
     | '/connections'
+    | '/database-compare'
     | '/github'
     | '/history'
     | '/profile'
@@ -473,6 +485,7 @@ export interface FileRouteTypes {
     | '/_dashboard/architect'
     | '/_dashboard/backend'
     | '/_dashboard/connections'
+    | '/_dashboard/database-compare'
     | '/_dashboard/github'
     | '/_dashboard/history'
     | '/_dashboard/profile'
@@ -575,6 +588,13 @@ declare module '@tanstack/react-router' {
       path: '/connections'
       fullPath: '/connections'
       preLoaderRoute: typeof DashboardConnectionsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/database-compare': {
+      id: '/_dashboard/database-compare'
+      path: '/database-compare'
+      fullPath: '/database-compare'
+      preLoaderRoute: typeof DashboardDatabaseCompareRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/github': {
@@ -853,6 +873,7 @@ interface DashboardRouteChildren {
   DashboardArchitectRoute: typeof DashboardArchitectRouteWithChildren
   DashboardBackendRoute: typeof DashboardBackendRoute
   DashboardConnectionsRoute: typeof DashboardConnectionsRoute
+  DashboardDatabaseCompareRoute: typeof DashboardDatabaseCompareRoute
   DashboardGithubRoute: typeof DashboardGithubRoute
   DashboardHistoryRoute: typeof DashboardHistoryRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
@@ -864,6 +885,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardArchitectRoute: DashboardArchitectRouteWithChildren,
   DashboardBackendRoute: DashboardBackendRoute,
   DashboardConnectionsRoute: DashboardConnectionsRoute,
+  DashboardDatabaseCompareRoute: DashboardDatabaseCompareRoute,
   DashboardGithubRoute: DashboardGithubRoute,
   DashboardHistoryRoute: DashboardHistoryRoute,
   DashboardProfileRoute: DashboardProfileRoute,

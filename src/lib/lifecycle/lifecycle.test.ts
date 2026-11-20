@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import { PGlite } from '@electric-sql/pglite';
+import { compareColumns, compareSnapshots, normalize } from './diff';
+import { generateScript, literal, quote, ordered } from './sql';
+import { defaultRules, objectKey, type Column, type DbObject, type ObjectType, type Snapshot } from './model';
+const col=(patch:Partial<Column>={}):Column=>({name:'id',type:'integer',nullable:false,default:null,identity:'',generated:'',collation:null,comment:null,position:1,...patch});
+const obj=(objectType:ObjectType='Tables',attributes:Record<string,unknown>={},columns:Column[]=[col()],name='items'):DbObject=>({key:objectKey(objectType,'public',name),objectType,schema:'public',name,attributes,columns,dependsOn:[]});
+const snap=(objects:DbObject[]):Snapshot=>({database:'test',version:'17',capturedAt:'2026-11-20',objects,warnings:[]});
+const generate=(s:DbObject[],t:DbObject[]=[],destructive=false)=>generateScript(compareSnapshots(snap(s),snap(t)),snap(s),snap(t),{destructive});
+describe('column comparison',()=>{
+ for(const nullable of [true,false]) it(`missing table never has Same columns (nullable=${nullable})`,()=>{const d=compareSnapshots(snap([obj('Tables',{},[col({nullable})])]),snap([]));expect(d[0]?.columns[0]?.status).toBe('missing');});
+ for(const [attribute,value] of Object.entries({type:'text',nullable:true,default:'42',identity:'a',generated:'s',collation:'public.custom',comment:'hello'})) it(`detects ${attribute}`,()=>{const d=compareColumns([col({[attribute]:value})],[col()]);expect(d[0]?.status).toBe('modified');expect(d[0]?.changes.some(c=>c.attribute===attribute)).toBe(true);});
+ it('ignores order by default',()=>expect(compareColumns([col({position:2})],[col()])[0]?.status).toBe('identical'));
+ it('compares order when enabled',()=>expect(compareColumns([col({position:2})],[col()],{...defaultRules,columnOrder:false})[0]?.status).toBe('modified'));
+ it('ignores comments explicitly',()=>expect(compareColumns([col({comment:'new'})],[col()],{...defaultRules,comments:true})[0]?.status).toBe('identical'));
+ it('extra column status',()=>expect(compareColumns([],[col()])[0]?.status).toBe('extra'));
+ it('equivalent defaults',()=>expect(compareColumns([col({default:'now()'})],[col({default:'CURRENT_TIMESTAMP'})])[0]?.status).toBe('identical'));
+ for(const [a,b] of [['int4','integer'],['int8','bigint'],['int2','smallint'],['varchar(40)','character varying(40)'],['bool','boolean'],['float8','double precision']]) it(`normalizes ${a}`,()=>expect(normalize(a,'type')).toBe(b));
+ for(const value of ["SELECT 'Hello'","SELECT 'hello'",'SELECT "CaseSensitive"',"SELECT $$Body With Case$$"]) it(`preserves literal in ${value}`,()=>expect(String(normalize(value,'definition'))).toContain(value.slice(7)));
+ it('literal casing creates a real diff',()=>expect(normalize("SELECT 'A'",'definition')).not.toEqual(normalize("SELECT 'a'",'definition')));
+ it('whitespace outside quotes normalized',()=>expect(normalize('SELECT  a  FROM  b','definition')).toEqual(normalize('select a from b','definition')));
+ for(const status of ['missing','extra','modified','identical']) it(`object status ${status}`,()=>{const a=obj('Tables',{comment:'a'}),b=obj('Tables',{comment:status==='modified'?'b':'a'});const d=compareSnapshots(snap(status==='extra'?[]:[a]),snap(status==='missing'?[]:[b]));expect(d[0]?.status).toBe(status);});
+ it('owner ignored by default',()=>expect(compareSnapshots(snap([obj('Tables',{owner:'a'})]),snap([obj('Tables',{owner:'b'})]))[0]?.status).toBe('identical'));
+ it('grants ignore rule',()=>expect(compareSnapshots(snap([obj('Grants')]),snap([]),{...defaultRules,grants:true})).toHaveLength(0));
+ it('storage ignore rule',()=>expect(compareSnapshots(snap([obj('Tables',{options:['a']})]),snap([obj('Tables',{options:['b']})]),{...defaultRules,storage:true})[0]?.status).toBe('identical'));
+ it('500-table comparison remains deterministic',()=>{const s=snap(Array.from({length:500},(_,i)=>obj('Tables',{},[col()],`table_${i}`)));expect(compareSnapshots(s,s)).toHaveLength(500);expect(compareSnapshots(s,s).filter(d=>d.status!=='identical')).toHaveLength(0);});
+});
+describe('SQL generator safety and branches',()=>{
+ for(const nullable of [true,false]) for(const type of ['integer','text','numeric(10,2)','timestamp with time zone','character varying(40)']) it(`exact CREATE nullability ${type} ${nullable}`,()=>{const script=generate([obj('Tables',{},[col({type,nullable})])]);expect(script.statements[0]).toContain(`"id" ${type} ${nullable?'NULL':'NOT NULL'}`);});
+ for(const defaultValue of ['42',"'Hello'::text",'CURRENT_TIMESTAMP',null]) it(`CREATE default ${defaultValue}`,()=>{const script=generate([obj('Tables',{},[col({default:defaultValue})])]);expect(script.statements[0]?.includes(' DEFAULT ')).toBe(defaultValue!==null);});
+ for(const identity of ['a','d']) it(`identity ${identity}`,()=>expect(generate([obj('Tables',{},[col({identity})])]).sql).toContain(`GENERATED ${identity==='a'?'ALWAYS':'BY DEFAULT'} AS IDENTITY`));
+ it('generated expression',()=>expect(generate([obj('Tables',{},[col({generated:'s',default:'1 + 1'})])]).sql).toContain('GENERATED ALWAYS AS (1 + 1) STORED'));
+ it('unlogged table',()=>expect(generate([obj('Tables',{relpersistence:'u'})]).sql).toContain('CREATE UNLOGGED TABLE'));
+ it('partition child is explicitly blocked',()=>expect(generate([obj('Tables',{partitionbound:'FOR VALUES IN (1)'})]).blockers.length).toBeGreaterThan(0));
+ it('not null missing column requires backfill',()=>{const p=generate([obj('Tables',{},[col(),col({name:'new'})])],[obj()]);expect(p.sql).toContain('"new" integer NULL');expect(p.blockers.length).toBeGreaterThan(0);});
+ it('nullable missing column works',()=>expect(generate([obj('Tables',{},[col(),col({name:'new',nullable:true})])],[obj()]).sql).toContain('ADD COLUMN IF NOT EXISTS "new" integer NULL'));
+ for(const [attr,value,sql] of ([['nullable',true,'DROP NOT NULL'],['nullable',false,'SET NOT NULL'],['default','42','SET DEFAULT 42'],['default',null,'DROP DEFAULT'],['comment','hello',"IS 'hello'"]] as [string,unknown,string][])) it(`alter ${attr} ${value}`,()=>{const base=col({nullable:attr==='nullable'?!value:false,default:attr==='default'?'1':null});expect(generate([obj('Tables',{},[col({...base,[attr]:value})])],[obj('Tables',{},[base])],true).sql).toContain(sql);});
+ it('null check before constraint',()=>expect(generate([obj()],[obj('Tables',{},[col({nullable:true})])]).sql).toContain('IF EXISTS (SELECT 1'));
+ it('extra column default disabled',()=>{const p=generate([obj('Tables',{},[])],[obj()]);expect(p.statements.some(s=>s.includes('DROP COLUMN'))).toBe(false);expect(p.sql).toContain('-- ALTER TABLE');expect(p.blockers.length).toBeGreaterThan(0);});
+ it('type conversion default disabled',()=>{const p=generate([obj('Tables',{},[col({type:'text'})])],[obj()]);expect(p.statements.some(s=>s.includes(' TYPE '))).toBe(false);expect(p.blockers.length).toBeGreaterThan(0);});
+ it('type conversion explicit',()=>expect(generate([obj('Tables',{},[col({type:'text'})])],[obj()],true).statements.join('\n')).toContain('TYPE text USING "id"::text'));
+ for(const attr of ['generated','collation','position']) it(`manual ${attr} alteration flagged`,()=>{const a=obj('Tables',{},[col({[attr]:attr==='position'?2:'s'})]);const rules={...defaultRules,columnOrder:false};expect(generateScript(compareSnapshots(snap([a]),snap([obj()]),rules),snap([a]),snap([obj()])).blockers.length).toBeGreaterThan(0);});
+ for(const type of ['Tables','Sequences','Schemas','Types','Views','Materialized Views','Indexes','Constraints','Triggers','RLS Policies','Rules','Functions','Procedures','Extensions','Grants'] as ObjectType[]) it(`extra ${type} protected`,()=>{const o=obj(type,{table:'items',name:'test',signature:'integer',privilege:'SELECT',grantee:'reader'});const p=generate([], [o]);expect(p.destructive).toBe(true);expect(p.statements).toHaveLength(0);expect(p.sql).toContain('-- DESTRUCTIVE');expect(p.sql).not.toContain('CASCADE');});
+ const cases:[ObjectType,Record<string,unknown>,string][]=[['Constraints',{table:'items',name:'pk',definition:'PRIMARY KEY (id)'},'ADD CONSTRAINT'],['Indexes',{definition:'CREATE INDEX idx ON public.items (id)'},'CREATE INDEX'],['Functions',{definition:'CREATE OR REPLACE FUNCTION public.f() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$'},'CREATE OR REPLACE FUNCTION'],['Procedures',{definition:'CREATE OR REPLACE PROCEDURE public.p() LANGUAGE sql AS $$ SELECT 1 $$'},'CREATE OR REPLACE PROCEDURE'],['Triggers',{table:'items',name:'tr',definition:'CREATE TRIGGER tr BEFORE INSERT ON public.items EXECUTE FUNCTION public.f()',enabled:'D'},'DISABLE TRIGGER'],['Views',{definition:'SELECT id FROM public.items'},'CREATE OR REPLACE VIEW'],['Materialized Views',{definition:'SELECT id FROM public.items'},'WITH NO DATA'],['Sequences',{type:'bigint',start:'1',increment:'2',min:'1',max:'100',cache:'1',cycle:false},'INCREMENT BY 2'],['Types',{kind:'e',labels:['one','two']},"AS ENUM ('one', 'two')"],['Extensions',{version:'1.0'},'CREATE EXTENSION IF NOT EXISTS'],['Grants',{table:'items',privilege:'SELECT',grantee:'PUBLIC',grantable:true},'TO PUBLIC WITH GRANT OPTION'],['RLS Policies',{table:'items',name:'policy',command:'r',permissive:true,roles:['PUBLIC'],using:'id > 0',check:null},'FOR SELECT TO PUBLIC USING (id > 0)'],['Schemas',{},'CREATE SCHEMA']];
+ for(const [type,a,sql] of cases) it(`creates ${type}`,()=>expect(generate([obj(type,a,[])]).sql).toContain(sql));
+ for(const type of ['Aggregates','Collations','Roles','Default Privileges','Event Triggers'] as ObjectType[]) it(`unsupported ${type} not silently stubbed`,()=>expect(generate([obj(type,{},[])]).blockers.length).toBeGreaterThan(0));
+ it('enum addition ordering',()=>expect(generate([obj('Types',{kind:'e',labels:['one','two','three']},[])],[obj('Types',{kind:'e',labels:['one','three']},[])]).sql).toContain("ADD VALUE IF NOT EXISTS 'two' BEFORE 'three'"));
+ it('enum removal blocked',()=>expect(generate([obj('Types',{kind:'e',labels:['one']},[])],[obj('Types',{kind:'e',labels:['one','two']},[])]).blockers.length).toBeGreaterThan(0));
+ it('sequence ownership after tables',()=>{const p=generate([obj('Sequences',{type:'integer',start:'1',increment:'1',min:'1',max:'100',cache:'1',cycle:false,ownedBy:{schema:'public',table:'items',column:'id'}},[],'seq'),obj()]);expect(p.sql.indexOf('OWNED BY')).toBeGreaterThan(p.sql.indexOf('CREATE TABLE'));});
+ it('FKs created after both tables',()=>{const a=obj(),b=obj('Tables',{},[col()],'other'),fk=obj('Constraints',{table:'items',name:'fk',kind:'f',definition:'FOREIGN KEY (id) REFERENCES public.other(id)'},[],'items.fk');fk.dependsOn=[a.key,b.key];const p=generate([fk,a,b]);expect(p.sql.indexOf('ADD CONSTRAINT')).toBeGreaterThan(p.sql.indexOf('CREATE TABLE "public"."other"'));});
+ it('rejects dependency cycles',()=>{const a=obj(),b=obj('Tables',{},[],'other');a.dependsOn=[b.key];b.dependsOn=[a.key];expect(()=>ordered(compareSnapshots(snap([a,b]),snap([])))).toThrow('Circular');});
+ for(const v of ['x"; DROP TABLE users;--','line\nbreak',"quote'",'space name','emoji_✓']) it(`quotes identifier ${JSON.stringify(v)}`,()=>{expect(quote(v)).toBe('"'+v.replace(/"/g,'""')+'"');expect(generate([obj('Tables',{},[],v)]).statements[0]).toContain(quote(v));});
+ it('quotes values',()=>expect(literal("a'b")).toBe("'a''b'"));
+ it('extras-only excludes creates',()=>{const s=snap([obj()]),t=snap([obj('Tables',{},[],'extra')]);const p=generateScript(compareSnapshots(s,t),s,t,{extrasOnly:true,destructive:true});expect(p.sql).not.toContain('CREATE TABLE');expect(p.sql).toContain('DROP TABLE');});
+ it('snapshot export contains no connection properties',()=>expect(JSON.stringify(snap([obj()]))).not.toMatch(/password|credentials|postgres:\/\//));
+});
+describe('real PostgreSQL SQL round trips (PGlite)',()=>{
+ for(const reverse of [false,true]) it(`forward/reverse ${reverse} converges`,async()=>{
+  const db=new PGlite();
+  try {
+   const initial=obj('Tables',{},[col({nullable:true}),col({name:'old',type:'text',nullable:true,position:2})]);
+   const wanted=obj('Tables',{},[col({nullable:false}),col({name:'title',type:'text',nullable:true,default:"'New'::text",position:2})]);
+   const source=reverse?initial:wanted,target=reverse?wanted:initial;
+   await db.exec(generate([target]).sql);
+   const p=generate([source],[target],true);expect(p.blockers).toHaveLength(0);await db.exec(p.sql);
+   const r=await db.query<{name:string;type:string;nullable:boolean;default:string|null;position:number}>(`SELECT a.attname AS name, format_type(a.atttypid,a.atttypmod) AS type, NOT a.attnotnull AS nullable, pg_get_expr(d.adbin,d.adrelid) AS default, a.attnum AS position FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE a.attrelid='public.items'::regclass AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`);
+   const actual=obj('Tables',{},r.rows.map(c=>col(c)));
+   expect(compareSnapshots(snap([source]),snap([actual])).filter(d=>d.status!=='identical')).toHaveLength(0);
+  }finally{await db.close();}
+ },20000);
+ it('malicious identifier remains a single table',async()=>{const db=new PGlite();try{await db.exec('CREATE TABLE public.users(id int)');const name='x"; DROP TABLE public.users;--';await db.exec(generate([obj('Tables',{},[col()],name)]).sql);expect((await db.query("SELECT to_regclass('public.users') AS t")).rows[0]).toEqual({t:'users'});}finally{await db.close();}},20000);
+ it('NULL precheck aborts and preserves nullability',async()=>{const db=new PGlite();try{await db.exec('CREATE TABLE public.items(id integer NULL); INSERT INTO public.items VALUES(NULL)');const p=generate([obj()],[obj('Tables',{},[col({nullable:true})])]);await expect(db.exec(p.sql)).rejects.toThrow('NULL rows');await db.exec('ROLLBACK');expect((await db.query("SELECT attnotnull FROM pg_attribute WHERE attrelid='public.items'::regclass AND attname='id'")).rows[0]).toEqual({attnotnull:false});}finally{await db.close();}},20000);
+});
