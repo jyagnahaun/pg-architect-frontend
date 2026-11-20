@@ -12,7 +12,7 @@ export async function introspect(connectionString: string): Promise<Snapshot> {
     } finally { await client.query('ROLLBACK'); }
   }, 30000);
 }
-async function catalog(client: pg.Client): Promise<Snapshot> {
+export async function catalog(client: pg.Client): Promise<Snapshot> {
   const objects: DbObject[] = [];
   const info = (await client.query('SELECT current_database() AS database, version() AS version')).rows[0];
   const add = (type: ObjectType, schema: string, name: string, attributes: Record<string, unknown>, dependsOn: string[] = []) => {

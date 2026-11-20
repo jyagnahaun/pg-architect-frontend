@@ -1,6 +1,8 @@
 # PostgreSQL Object Lifecycle Pipeline
-- [ ] Build catalog snapshots, normalized differences, and guarded SQL generation.
-- [ ] Add comparison page, column matrix, filters, selection, direction, and exports.
-- [ ] Add encrypted comparison storage, authenticated apply, dry run, audit, and re-verification.
-- [ ] Test SQL round trips, regressions, and main UI; document limitations.
-- [ ] Phase 2: row-data sync, scheduled alerts, CI CLI, migration up/down (depends on schema coverage and production verification).
+- [x] Build catalog snapshots, normalized differences, and guarded SQL generation.
+- [x] Add comparison page, column matrix, filters, selection, direction, and exports.
+- [x] Add encrypted comparison storage, authenticated apply, dry run, audit, and re-verification.
+- [x] Test SQL round trips and regressions using PGlite and real PostgreSQL 17.
+- [ ] Verify signed-in compare/history/apply through the UI — blocked by the existing sign-in server having no available bearer verifier configuration; Cloud has no auth users.
+- [ ] Production verification of advanced manual-review DDL — requires connected production-like databases and usable sign-in.
+- Phase 2 (not implemented): row-data sync, scheduled alerts, CI CLI, migration up/down.

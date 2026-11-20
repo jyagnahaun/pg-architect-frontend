@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { getRequest } from '@tanstack/react-start/server';
 import { requireUser } from '@/lib/query-builder/qb.server';
-import { introspect } from './catalog.server';
+import { introspect, catalog } from './catalog.server';
 import { compareSnapshots } from './diff';
 import { generateScript } from './sql';
 import type { Comparison } from './model';
@@ -68,8 +68,6 @@ export async function apply(input:z.infer<typeof applySchema>) {
   if (!script.statements.length) throw new Error('No executable changes selected.');
   // Roles with untrusted source schema definitions could supply code-bearing DDL. Treat every apply as privileged database administration.
   const cs=await decrypt(input.reverse?row.source_credentials:row.target_credentials);
-  const fresh=await introspect(cs);
-  if (compareSnapshots(target,fresh,c.rules).some(d=>d.status!=='identical')) throw new Error('Target drifted since comparison. Compare again before applying.');
   const direction=input.reverse?'Production → Development':'Development → Production';
   const {data:audit,error:auditError}=await db.from('lifecycle_audit').insert({user_id:userId,comparison_id:c.id,target_database:target.database,direction,sql:script.sql,result:input.dryRun?'dry-run requested':'apply requested'}).select('id').single();
   if (auditError || !audit) throw new Error('Cannot establish an audit record; no changes were applied.');
@@ -83,6 +81,8 @@ export async function apply(input:z.infer<typeof applySchema>) {
         await client.query("SET LOCAL search_path=pg_catalog");
         const lock=await client.query("SELECT pg_try_advisory_xact_lock(hashtext('schemapilot.lifecycle')) AS acquired");
         if (!lock.rows[0]?.acquired) throw new Error('Another synchronization is running.');
+        const fresh=await catalog(client);
+        if (compareSnapshots(target,fresh,c.rules).some(d=>d.status!=='identical')) throw new Error('Target drifted since comparison. Compare again before applying.');
         for (const statement of script.statements) await client.query(statement);
         await client.query(input.dryRun?'ROLLBACK':'COMMIT');
       } catch(error) { await client.query('ROLLBACK'); throw error; }
