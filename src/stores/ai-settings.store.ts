@@ -1,6 +1,16 @@
 import { create } from "zustand";
 
-export type AiProvider = "openrouter";
+export type AiProvider = "openrouter" | "gemini" | "openai" | "anthropic" | "deepseek" | "groq" | "mistral";
+
+export const AI_PROVIDERS: Array<{ id: AiProvider; label: string }> = [
+  { id: "openrouter", label: "OpenRouter" },
+  { id: "gemini", label: "Google Gemini" },
+  { id: "openai", label: "OpenAI" },
+  { id: "anthropic", label: "Anthropic" },
+  { id: "deepseek", label: "DeepSeek" },
+  { id: "groq", label: "Groq" },
+  { id: "mistral", label: "Mistral" },
+];
 
 export const OPENROUTER_MODELS = [
   { id: "openrouter/free", label: "Auto Free Router (Free)", tier: "free" },
@@ -26,6 +36,35 @@ export const OPENROUTER_MODELS = [
   { id: "openai/gpt-4o", label: "GPT-4o", tier: "paid" },
 ] as const;
 
+const MODEL_KEY = "dba_ai_model";
+const PROVIDER_KEY = "dba_ai_provider";
+
+function isProvider(value: string | null): value is AiProvider {
+  return !!value && AI_PROVIDERS.some((p) => p.id === value);
+}
+
+function readStored(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function defaultModelFor(provider: AiProvider): string {
+  return provider === "openrouter" ? "openrouter/free" : "";
+}
+
 interface AiSettingsState {
   provider: AiProvider;
   model: string;
@@ -38,43 +77,46 @@ interface AiSettingsState {
 }
 
 export const useAiSettingsStore = create<AiSettingsState>((set) => {
-  // Safe SSR checks
-  const isBrowser = typeof window !== "undefined";
-  const savedProvider = "openrouter";
-  const savedModelRaw = isBrowser ? sessionStorage.getItem("dba_ai_model") : null;
-  const savedModel = OPENROUTER_MODELS.some((m) => m.id === savedModelRaw)
-    ? savedModelRaw!
-    : "openrouter/free";
-  const savedKey = "";
-  const savedBaseUrl = "";
+  const savedProviderRaw = readStored(PROVIDER_KEY);
+  const savedProvider: AiProvider = isProvider(savedProviderRaw) ? savedProviderRaw : "openrouter";
+  const savedModelRaw = readStored(MODEL_KEY);
+  const savedModel =
+    savedProvider === "openrouter"
+      ? OPENROUTER_MODELS.some((m) => m.id === savedModelRaw)
+        ? savedModelRaw!
+        : "openrouter/free"
+      : savedModelRaw || defaultModelFor(savedProvider);
 
   return {
     provider: savedProvider,
     model: savedModel,
-    apiKey: savedKey,
-    baseUrl: savedBaseUrl,
+    apiKey: "",
+    baseUrl: "",
     initialize: async () => {
-      // Loaded synchronously from sessionStorage on store initialization
+      // Settings are loaded synchronously from localStorage on store creation.
     },
     setSettings: async (provider, model, apiKey, baseUrl = "") => {
-      if (isBrowser) {
-        sessionStorage.setItem("dba_ai_provider", "openrouter");
-        sessionStorage.setItem("dba_ai_model", model);
-        sessionStorage.setItem("dba_ai_key", "");
-        sessionStorage.setItem("dba_ai_base_url", "");
-      }
-      set({ provider: "openrouter", model, apiKey: "", baseUrl: "" });
+      const nextProvider = isProvider(provider) ? provider : "openrouter";
+      const nextModel = model || defaultModelFor(nextProvider);
+      writeStored(PROVIDER_KEY, nextProvider);
+      writeStored(MODEL_KEY, nextModel);
+      // API keys stay in memory only and are never persisted in browser storage.
+      set({ provider: nextProvider, model: nextModel, apiKey: apiKey || "", baseUrl });
     },
     setModel: (model) => {
-      if (isBrowser) sessionStorage.setItem("dba_ai_model", model);
+      writeStored(MODEL_KEY, model);
       set({ model });
     },
     clear: () => {
-      if (isBrowser) {
-        sessionStorage.removeItem("dba_ai_provider");
-        sessionStorage.removeItem("dba_ai_model");
-        sessionStorage.removeItem("dba_ai_key");
-        sessionStorage.removeItem("dba_ai_base_url");
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem(PROVIDER_KEY);
+          localStorage.removeItem(MODEL_KEY);
+          sessionStorage.removeItem("dba_ai_key");
+          sessionStorage.removeItem("dba_ai_base_url");
+        } catch {
+          // ignore
+        }
       }
       set({ provider: "openrouter", model: "openrouter/free", apiKey: "", baseUrl: "" });
     },

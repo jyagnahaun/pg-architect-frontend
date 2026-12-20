@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { generateText } from "ai";
 import { getAiModel } from "@/lib/ai-provider.server";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const BodySchema = z.object({
   stack: z.string().min(1).max(4000),
@@ -92,6 +93,11 @@ export const Route = createFileRoute("/api/architect/generate-backend")({
           });
 
         try {
+          try {
+            await requireUser(request);
+          } catch (authErr) {
+            return authErrorResponse(authErr);
+          }
           const parsed = BodySchema.safeParse(await request.json());
           if (!parsed.success) {
             return json({ success: false, error: "Invalid body", details: parsed.error.issues }, 400);

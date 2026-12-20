@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { User, Lock, Mail, Shield, CheckCircle, AlertCircle, Edit2, Save, X, Sun, Moon } from "lucide-react";
+import { User, Lock, Mail, Shield, CheckCircle, AlertCircle, Edit2, Save, X, Sun, Moon, Sparkles, Monitor, Check } from "lucide-react";
 import { toast } from "sonner";
+import authStore from "@/store/authStore";
+import { useAiSettingsStore, OPENROUTER_MODELS } from "@/stores/ai-settings.store";
 
 export const Route = createFileRoute("/_dashboard/profile")({
   head: () => ({ meta: [{ title: "Settings — SchemaPilot" }] }),
@@ -13,7 +15,10 @@ function ProfilePage() {
   const { profile, changePassword, updateProfile } = useAuth();
   
   // Tab navigation state
-  const [activeTab, setActiveTab] = useState<"profile" | "theme" | "security">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "theme" | "security" | "ai">("profile");
+  const { model: aiModel, setModel: setAiModel } = useAiSettingsStore();
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
   
   // Profile edit states
   const [isEditing, setIsEditing] = useState(false);
@@ -46,6 +51,29 @@ function ProfilePage() {
       setEditLastName(profile.last_name || "");
     }
   }, [profile]);
+
+  const loadSessions = async () => {
+    setSessionsLoading(true);
+    try {
+      setSessions(await authStore.listSessions());
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "security") void loadSessions();
+  }, [activeTab]);
+
+  const handleRevokeSession = async (id: string) => {
+    const result = await authStore.revokeSession(id);
+    if (result?.success) {
+      toast.success("Session revoked");
+      void loadSessions();
+    } else {
+      toast.error(result?.error || "Could not revoke session");
+    }
+  };
 
   const selectThemeScheme = (scheme: "light" | "dark") => {
     if (typeof window !== "undefined") {
@@ -115,8 +143,8 @@ function ProfilePage() {
       setErrorMsg("New passwords do not match.");
       return;
     }
-    if (newPassword.length < 6) {
-      setErrorMsg("New password must be at least 6 characters.");
+    if (newPassword.length < 8) {
+      setErrorMsg("New password must be at least 8 characters.");
       return;
     }
 
@@ -146,7 +174,8 @@ function ProfilePage() {
   const tabs = [
     { id: "profile" as const, label: "Profile Details", icon: User, desc: "Manage personal details" },
     { id: "theme" as const, label: "Theme Selection", icon: Sun, desc: "Light & dark mode preferences" },
-    { id: "security" as const, label: "Change Password", icon: Lock, desc: "Keep your account secure" }
+    { id: "security" as const, label: "Security", icon: Lock, desc: "Password and active sessions" },
+    { id: "ai" as const, label: "AI Model", icon: Sparkles, desc: "Choose the AI model" }
   ];
 
   return (
@@ -411,7 +440,7 @@ function ProfilePage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="sm:col-span-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition"
-                    placeholder="Enter new password (min. 6 chars)"
+                    placeholder="Enter new password (min. 8 chars)"
                     required
                   />
                 </div>
@@ -452,6 +481,100 @@ function ProfilePage() {
                   </button>
                 </div>
               </form>
+
+              <div className="pt-4 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-semibold text-foreground flex items-center gap-2">
+                      <Monitor className="h-3.5 w-3.5" /> Active sessions
+                    </h4>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                      Sign out other devices that you no longer use.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm("Sign out of every session, including this one?")) {
+                        void authStore.logoutAll();
+                      }
+                    }}
+                    className="text-[11px] text-destructive hover:underline"
+                  >
+                    Sign out everywhere
+                  </button>
+                </div>
+                {sessionsLoading && <div className="text-[11px] text-muted-foreground">Loading sessions…</div>}
+                {!sessionsLoading && sessions.length === 0 && (
+                  <div className="text-[11px] text-muted-foreground">No active sessions.</div>
+                )}
+                <div className="space-y-2">
+                  {sessions.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/30 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] text-foreground font-medium truncate">
+                          {s.userAgent || "Unknown device"}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground truncate">
+                          {s.ipAddress || "unknown IP"} · expires {s.expiresAt ? new Date(s.expiresAt).toLocaleDateString() : "—"}
+                        </div>
+                      </div>
+                      {s.current ? (
+                        <span className="text-[10px] font-medium text-emerald-500 border border-emerald-500/30 bg-emerald-500/10 rounded-full px-2 py-0.5 shrink-0">
+                          This device
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeSession(s.id)}
+                          className="text-[10px] text-destructive hover:underline shrink-0"
+                        >
+                          Revoke
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "ai" && (
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <Sparkles className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">AI Model</h3>
+                  <p className="text-[10px] text-muted-foreground">
+                    Pick the model that SchemaPilot uses for chat and generation.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {OPENROUTER_MODELS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setAiModel(m.id);
+                      toast.success(`Model set to ${m.label}`);
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left text-xs transition cursor-pointer ${
+                      aiModel === m.id
+                        ? "border-primary/40 bg-primary/10 text-foreground"
+                        : "border-border bg-background hover:bg-hover text-muted-foreground"
+                    }`}
+                  >
+                    <span>{m.label}</span>
+                    {aiModel === m.id && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

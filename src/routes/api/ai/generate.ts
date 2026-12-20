@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { streamText } from "ai";
 import { getAiModel } from "@/lib/ai-provider.server";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const BodySchema = z.object({
   prompt: z.string().min(1).max(8000),
@@ -57,6 +58,11 @@ export const Route = createFileRoute("/api/ai/generate")({
     handlers: {
       POST: async ({ request }) => {
         try {
+          try {
+            await requireUser(request);
+          } catch (authErr) {
+            return authErrorResponse(authErr);
+          }
           const raw: unknown = await request.json();
           const parsed = BodySchema.safeParse(raw);
           if (!parsed.success) {

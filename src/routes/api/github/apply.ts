@@ -1,6 +1,7 @@
 // src/routes/api/github/apply.ts
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const BodySchema = z.object({
   host: z.string().min(1).max(255),
@@ -16,6 +17,11 @@ export const Route = createFileRoute("/api/github/apply")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        try {
+          await requireUser(request);
+        } catch (authErr) {
+          return authErrorResponse(authErr);
+        }
         const raw = await request.json().catch(() => null);
         const parsed = BodySchema.safeParse(raw);
         if (!parsed.success) {

@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { getAiModel } from "@/lib/ai-provider.server";
 import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 interface CustomConventions {
   enabled: boolean;
@@ -186,20 +187,11 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Invalid body", { status: 400 });
         }
 
-        const authHeader = request.headers.get("authorization");
-        const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : authHeader;
-        let userId: string | null = null;
-        if (token) {
-          try {
-            const payloadPart = token.split(".")[1];
-            if (payloadPart) {
-              const decodedPayload = Buffer.from(payloadPart, "base64").toString("utf-8");
-              const parsedPayload = JSON.parse(decodedPayload);
-              userId = parsedPayload.userId;
-            }
-          } catch (e) {
-            console.error("Token decoding failed in chat API:", e);
-          }
+        let userId: string;
+        try {
+          userId = (await requireUser(request)).userId;
+        } catch (err) {
+          return authErrorResponse(err);
         }
 
         let model;

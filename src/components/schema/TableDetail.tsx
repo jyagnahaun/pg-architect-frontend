@@ -4,6 +4,7 @@ import { Key, Link2, ShieldCheck, Sparkles, HelpCircle, ArrowRight, Activity, Cp
 import type { DbTable } from "@/types/database.types";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
 import { cn } from "@/lib/cn";
+import { authedFetch } from "@/lib/api";
 
 interface Props {
   table: DbTable;
@@ -44,7 +45,7 @@ export function TableDetail({ table, allTables = [] }: Props) {
       setLoadingSummary(true);
       try {
         const settings = useAiSettingsStore.getState();
-        const res = await fetch("/api/ai/summary", {
+        const res = await authedFetch("/api/ai/summary", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

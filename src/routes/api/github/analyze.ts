@@ -4,6 +4,7 @@ import { z } from "zod";
 import { streamText } from "ai";
 import { getAiModel } from "@/lib/ai-provider.server";
 import { runArchitectureAnalysis } from "@/lib/architecture-analyzer";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const FileSchema = z.object({
   path: z.string().max(512),
@@ -85,6 +86,11 @@ export const Route = createFileRoute("/api/github/analyze")({
     handlers: {
       POST: async ({ request }) => {
         try {
+          try {
+            await requireUser(request);
+          } catch (authErr) {
+            return authErrorResponse(authErr);
+          }
           const raw = await request.json();
           const parsed = BodySchema.safeParse(raw);
           if (!parsed.success) {

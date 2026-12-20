@@ -10,6 +10,7 @@ import { getSpecialist } from "@/lib/specialists";
 import { useGithubStore } from "@/stores/github.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
+import { authedFetch } from "@/lib/api";
 import {
   useProjectKnowledgeStore,
   knowledgeToPromptContext,
@@ -175,7 +176,7 @@ function BackendArchitectWorkspace() {
     try {
       setProgress(`Generating backend with ${model}…`);
       const tgt = targetById(target);
-      const res = await fetch("/api/architect/generate-backend", {
+      const res = await authedFetch("/api/architect/generate-backend", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -9,6 +9,7 @@ import { getEngine } from "@/lib/db-engines";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import type { AIGenerationOutput } from "@/types/migration.types";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
+import { authedFetch } from "@/lib/api";
 
 export const Route = createFileRoute("/_dashboard/github")({
   head: () => ({ meta: [{ title: "GitHub Import — SchemaPilot" }] }),
@@ -210,7 +211,7 @@ function GithubPage() {
     if (!token) return;
     setReposLoading(true);
     try {
-      const res = await fetch("/api/github/repos", {
+      const res = await authedFetch("/api/github/repos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
@@ -266,7 +267,7 @@ function GithubPage() {
       for (let i = 0; i < reposToScan.length; i++) {
         const repo = reposToScan[i];
         setScanProgress(`Scanning ${repo.full_name} (${i + 1} of ${reposToScan.length})…`);
-        const res = await fetch("/api/github/scan", {
+        const res = await authedFetch("/api/github/scan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token, fullName: repo.full_name, branch: repo.default_branch }),
@@ -326,7 +327,7 @@ function GithubPage() {
     try {
       const engine = active ? getEngine(active.engine) : null;
       const settings = useAiSettingsStore.getState();
-      const res = await fetch("/api/github/analyze", {
+      const res = await authedFetch("/api/github/analyze", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -382,7 +383,7 @@ function GithubPage() {
     if (!confirm(`Run forward migration against ${active.label} → ${active.database}?`)) return;
     setApplying(true);
     try {
-      const res = await fetch("/api/github/apply", {
+      const res = await authedFetch("/api/github/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -440,12 +441,25 @@ function GithubPage() {
               We request `repo` and `read:user` scope so we can list and read your repositories.
             </div>
           </div>
-          <a
-            href="/api/github/oauth/start"
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await authedFetch("/api/github/oauth/start?mode=json");
+              const json = (await res.json().catch(() => null)) as
+                | { success?: boolean; data?: { url?: string }; error?: string }
+                | null;
+              if (!res.ok || !json?.success || !json.data?.url) {
+                toast.error("Could not start GitHub sign-in", {
+                  description: json?.error || `Request failed (${res.status})`,
+                });
+                return;
+              }
+              window.location.assign(json.data.url);
+            }}
             className="btn-primary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm"
           >
             <GitBranch className="h-4 w-4" /> Connect GitHub
-          </a>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-12 gap-6">

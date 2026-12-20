@@ -1,5 +1,6 @@
 // Browser-side calls for the visual query builder.
 import type { CatalogMeta, QueryDefinition, TenantRule } from "./definition";
+import { authedFetch } from "@/lib/api";
 
 export interface ApiResult<T> {
   success: boolean;
@@ -36,13 +37,9 @@ export class ApiError extends Error {
   }
 }
 
-async function post<T>(url: string, body: unknown, withAuth = false): Promise<T> {
+async function post<T>(url: string, body: unknown, _withAuth = false): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (withAuth) {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+  const res = await authedFetch(url, { method: "POST", headers, body: JSON.stringify(body) });
   const json = (await res.json().catch(() => ({ success: false, error: `Request failed (${res.status})` }))) as ApiResult<T>;
   if (!json.success) throw new ApiError(json.error ?? "Request failed", json.details ?? []);
   return json.data as T;

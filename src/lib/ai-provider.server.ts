@@ -4,101 +4,125 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
-export function getAiModel(request: Request) {
-  const provider = (request.headers.get("x-ai-provider") || "openrouter").toLowerCase();
-  const modelId = request.headers.get("x-ai-model") || "";
-  const headerKey = request.headers.get("x-ai-api-key") || "";
+type ProviderId =
+  | "openrouter"
+  | "gemini"
+  | "openai"
+  | "anthropic"
+  | "deepseek"
+  | "groq"
+  | "mistral";
 
-  // Default path: OpenRouter using the server env key
-  if (provider === "openrouter") {
-    const key = headerKey || process.env.OPENROUTER_API_KEY;
-    if (!key) throw new Error("OPENROUTER_API_KEY is not configured on the server.");
-    const openrouter = createOpenAI({
-      baseURL: "https://openrouter.ai/api/v1",
-      apiKey: key,
-      headers: {
-        "HTTP-Referer": "http://localhost:8080/",
-        "X-Title": "SchemaPilot",
-      },
-    });
-    return openrouter(modelId || "openrouter/free");
+interface ProviderConfig {
+  envKey: string;
+  defaultModel: string;
+  baseURL?: string;
+  label: string;
+}
+
+const PROVIDERS: Record<ProviderId, ProviderConfig> = {
+  openrouter: {
+    envKey: "OPENROUTER_API_KEY",
+    defaultModel: "openrouter/free",
+    baseURL: "https://openrouter.ai/api/v1",
+    label: "OpenRouter",
+  },
+  gemini: {
+    envKey: "GEMINI_API_KEY",
+    defaultModel: "gemini-2.5-flash",
+    label: "Google Gemini",
+  },
+  openai: {
+    envKey: "OPENAI_API_KEY",
+    defaultModel: "gpt-4o-mini",
+    label: "OpenAI",
+  },
+  anthropic: {
+    envKey: "ANTHROPIC_API_KEY",
+    defaultModel: "claude-3-5-sonnet-latest",
+    label: "Anthropic",
+  },
+  deepseek: {
+    envKey: "DEEPSEEK_API_KEY",
+    defaultModel: "deepseek-chat",
+    baseURL: "https://api.deepseek.com/v1",
+    label: "DeepSeek",
+  },
+  groq: {
+    envKey: "GROQ_API_KEY",
+    defaultModel: "llama-3.3-70b-versatile",
+    baseURL: "https://api.groq.com/openai/v1",
+    label: "Groq",
+  },
+  mistral: {
+    envKey: "MISTRAL_API_KEY",
+    defaultModel: "codestral-latest",
+    baseURL: "https://api.mistral.ai/v1",
+    label: "Mistral",
+  },
+};
+
+function normalizeProvider(raw: string): ProviderId {
+  const p = raw.trim().toLowerCase();
+  if (p === "google" || p === "google-gemini" || p === "googlegenerativeai") return "gemini";
+  if (p in PROVIDERS) return p as ProviderId;
+  return "openrouter";
+}
+
+function readEnvKey(provider: ProviderId): string {
+  const key = PROVIDERS[provider].envKey;
+  if (provider === "gemini") {
+    return process.env[key] || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "";
   }
+  return process.env[key] || "";
+}
 
-  const apiKey = headerKey;
+export function getAiModel(request: Request) {
+  const provider = normalizeProvider(request.headers.get("x-ai-provider") || "openrouter");
+  const modelId = (request.headers.get("x-ai-model") || "").trim();
+  const headerKey = (request.headers.get("x-ai-api-key") || "").trim();
+  const cfg = PROVIDERS[provider];
+  const apiKey = headerKey || readEnvKey(provider);
+
   if (!apiKey) {
-    const lovableKey = process.env.LOVABLE_API_KEY;
-    if (lovableKey) {
-      const gateway = createLovableAiGatewayProvider(lovableKey);
+    // Optional hosted fallback when no provider key is configured at all.
+    if (provider === "openrouter" && process.env.LOVABLE_API_KEY) {
+      const gateway = createLovableAiGatewayProvider(process.env.LOVABLE_API_KEY);
       return gateway("google/gemini-3-flash-preview");
     }
-    throw new Error("No AI Provider or API Key configured.");
+    throw new Error(
+      `${cfg.label} API key is missing. Set ${cfg.envKey} on the server or configure it in Settings.`,
+    );
   }
 
-  // Resolve custom provider configured by user
+  const model = modelId || cfg.defaultModel;
+
   if (provider === "gemini") {
-    const key = apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (!key) throw new Error("Google Gemini API Key is missing. Please configure it in Settings.");
-    const google = createGoogleGenerativeAI({ apiKey: key });
-    return google(modelId || "gemini-2.5-flash");
-  }
-
-  if (provider === "openai") {
-    const key = apiKey || process.env.OPENAI_API_KEY;
-    if (!key) throw new Error("OpenAI API Key is missing. Please configure it in Settings.");
-    const openai = createOpenAI({ apiKey: key });
-    return openai(modelId || "gpt-4o-mini");
+    const google = createGoogleGenerativeAI({ apiKey });
+    return google(model);
   }
 
   if (provider === "anthropic") {
-    const key = apiKey || process.env.ANTHROPIC_API_KEY;
-    if (!key) throw new Error("Anthropic API Key is missing. Please configure it in Settings.");
-    const anthropic = createAnthropic({ apiKey: key });
-    return anthropic(modelId || "claude-3-5-sonnet-latest");
+    const anthropic = createAnthropic({ apiKey });
+    return anthropic(model);
   }
 
-  if (provider === "deepseek") {
-    const key = apiKey || process.env.DEEPSEEK_API_KEY;
-    if (!key) throw new Error("DeepSeek API Key is missing. Please configure it in Settings.");
-    const deepseek = createOpenAI({
-      baseURL: "https://api.deepseek.com/v1",
-      apiKey: key,
-    });
-    return deepseek(modelId || "deepseek-chat");
+  if (provider === "openai") {
+    const openai = createOpenAI({ apiKey });
+    return openai(model);
   }
 
-  if (provider === "groq") {
-    const key = apiKey || process.env.GROQ_API_KEY;
-    if (!key) throw new Error("Groq API Key is missing. Please configure it in Settings.");
-    const groq = createOpenAI({
-      baseURL: "https://api.groq.com/openai/v1",
-      apiKey: key,
-    });
-    return groq(modelId || "llama-3.3-70b-versatile");
-  }
-
-  if (provider === "mistral") {
-    const key = apiKey || process.env.MISTRAL_API_KEY;
-    if (!key) throw new Error("Mistral API Key is missing. Please configure it in Settings.");
-    const mistral = createOpenAI({
-      baseURL: "https://api.mistral.ai/v1",
-      apiKey: key,
-    });
-    return mistral(modelId || "codestral-latest");
-  }
-
-  if (provider === "openrouter") {
-    const key = apiKey || process.env.OPENROUTER_API_KEY;
-    if (!key) throw new Error("OpenRouter API Key is missing. Please configure it in Settings.");
-    const openrouter = createOpenAI({
-      baseURL: "https://openrouter.ai/api/v1",
-      apiKey: key,
-      headers: {
-        "HTTP-Referer": "http://localhost:8080/",
-        "X-Title": "SchemaPilot",
-      },
-    });
-    return openrouter(modelId || "openrouter/free");
-  }
-
-  throw new Error(`Unsupported AI provider: ${provider}`);
+  // OpenAI-compatible providers (OpenRouter, DeepSeek, Groq, Mistral).
+  const openai = createOpenAI({
+    baseURL: cfg.baseURL,
+    apiKey,
+    headers:
+      provider === "openrouter"
+        ? {
+            "HTTP-Referer": process.env.APP_URL || "http://localhost:5173/",
+            "X-Title": "SchemaPilot",
+          }
+        : undefined,
+  });
+  return openai(model);
 }

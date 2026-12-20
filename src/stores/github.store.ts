@@ -56,6 +56,22 @@ export const useGithubStore = create<GithubState>()(
       extraPrompt: "",
       dbRepoId: null,
       initialize: async () => {
+        // Remove any legacy GitHub token that older builds stored in localStorage.
+        try {
+          if (typeof window !== "undefined") {
+            const raw = window.localStorage.getItem("schemapilot-github");
+            if (raw) {
+              const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
+              if (parsed?.state && ("token" in parsed.state || "user" in parsed.state)) {
+                delete parsed.state.token;
+                delete parsed.state.user;
+                window.localStorage.setItem("schemapilot-github", JSON.stringify(parsed));
+              }
+            }
+          }
+        } catch {
+          // ignore cleanup errors
+        }
         const token = get().token;
         const selected = get().selectedRepo;
         if (!token || !selected) return;
@@ -125,8 +141,7 @@ export const useGithubStore = create<GithubState>()(
       name: "schemapilot-github",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        token: state.token,
-        user: state.user,
+        // Never persist the GitHub token in localStorage.
         selectedRepo: state.selectedRepo,
         selectedRepos: state.selectedRepos,
         scan: state.scan,

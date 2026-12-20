@@ -6,6 +6,7 @@ import { useConnectionStore, type ConnectionEntry } from "@/stores/connection.st
 import { cn } from "@/lib/cn";
 import { buildConnectionString } from "@/lib/connection-string";
 import { copyToClipboard } from "@/lib/utils";
+import { authedFetch } from "@/lib/api";
 import { useRouter } from "@tanstack/react-router";
 
 interface Props {
@@ -88,7 +89,7 @@ export function ConnectionCard({ connection }: Props) {
             sslMode: connection.sslMode,
           });
       
-      const res = await fetch("/api/connections/schema", {
+      const res = await authedFetch("/api/connections/schema", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

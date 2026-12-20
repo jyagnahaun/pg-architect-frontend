@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { QueryDefinitionSchema, TenantSchema } from "@/lib/query-builder/definition";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const Body = z.object({
   connectionString: z.string().min(1).max(4096),
@@ -18,6 +19,11 @@ export const Route = createFileRoute("/api/query-builder/run")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        try {
+          await requireUser(request);
+        } catch (authErr) {
+          return authErrorResponse(authErr);
+        }
         const qb = await import("@/lib/query-builder/qb.server");
         const { compileQuery, buildPagedQueries, QueryValidationError, MAX_EXPORT_ROWS } = await import(
           "@/lib/query-builder/compile"

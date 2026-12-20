@@ -18,6 +18,26 @@ export function getAuthToken(): string | null {
   try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
 }
 
+function decodeTokenPayload(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    return JSON.parse(atob(b64)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns true when the token is missing, malformed, or past its `exp` claim. */
+export function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  const payload = decodeTokenPayload(token);
+  if (!payload) return true;
+  if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) return true;
+  return false;
+}
+
 // Backwards-compatible aliases expected by other modules
 export const setToken = setAuthToken;
 export const getToken = getAuthToken;
@@ -58,6 +78,35 @@ export async function logout() {
   setAuthToken(null);
 }
 
+export async function logoutAll() {
+  try {
+    const res = await apiClient.post('/auth/logout-all');
+    setAuthToken(null);
+    return res.data;
+  } catch (err: any) {
+    setAuthToken(null);
+    return { success: false, error: err?.response?.data?.error || err?.message || 'Network error' };
+  }
+}
+
+export async function listSessions() {
+  try {
+    const res = await apiClient.get('/users/sessions');
+    return res.data?.data ?? [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export async function revokeSession(id: string) {
+  try {
+    const res = await apiClient.delete(`/users/sessions/${id}`);
+    return res.data;
+  } catch (err: any) {
+    return { success: false, error: err?.response?.data?.error || err?.message || 'Network error' };
+  }
+}
+
 export async function forgotPassword(email: string) {
   const res = await apiClient.post('/auth/forgot-password', { email });
   return res.data?.data || null;
@@ -96,4 +145,4 @@ try {
   if (t && apiClient && apiClient.defaults) apiClient.defaults.headers.common['Authorization'] = `Bearer ${t}`;
 } catch (e) {}
 
-export default { setAuthToken, getAuthToken, login, register, me, logout, forgotPassword, resetPassword, changePassword, updateProfile };
+export default { setAuthToken, getAuthToken, isTokenExpired, login, register, me, logout, logoutAll, listSessions, revokeSession, forgotPassword, resetPassword, changePassword, updateProfile };

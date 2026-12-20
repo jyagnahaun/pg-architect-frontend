@@ -8,6 +8,7 @@ import { SchemaTree } from "@/components/schema/SchemaTree";
 import { TableDetail } from "@/components/schema/TableDetail";
 import { ConventionBadge } from "@/components/schema/ConventionBadge";
 import { buildConnectionString } from "@/lib/connection-string";
+import { authedFetch } from "@/lib/api";
 import { detectConventions } from "@/lib/convention-detector";
 import type { DbSchema, DbTable } from "@/types/database.types";
 import type { ApiResponse } from "@/types/api.types";
@@ -48,7 +49,7 @@ function SchemaPage() {
             password: active.password,
             sslMode: active.sslMode,
           });
-      const res = await fetch("/api/connections/schema", {
+      const res = await authedFetch("/api/connections/schema", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

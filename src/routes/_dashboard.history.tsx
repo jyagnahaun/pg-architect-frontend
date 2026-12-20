@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useMigrationsStore } from "@/stores/migrations.store";
 import { useConnectionStore } from "@/stores/connection.store";
 import { copyToClipboard } from "@/lib/utils";
+import { authedFetch } from "@/lib/api";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
 
@@ -113,7 +114,7 @@ function HistoryPage() {
 
     setExecuting(true);
     try {
-      const res = await fetch("/api/github/apply", {
+      const res = await authedFetch("/api/github/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useConnectionStore, type ConnectionEntry } from "@/stores/connection.store";
 import type { ApiResponse } from "@/types/api.types";
 import { DB_ENGINES, DB_ENGINE_CATEGORIES, getEngine, type DbEngineId } from "@/lib/db-engines";
+import { authedFetch } from "@/lib/api";
 
 interface TestData {
   pgVersion: string;
@@ -169,7 +170,7 @@ export function ConnectionForm({ onSuccess }: ConnectionFormProps) {
 
     setTesting(true);
     try {
-      const res = await fetch("/api/connections/test", {
+      const res = await authedFetch("/api/connections/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),

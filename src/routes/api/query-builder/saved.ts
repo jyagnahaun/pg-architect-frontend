@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { QueryDefinitionSchema } from "@/lib/query-builder/definition";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const conn = z.string().min(1).max(4096);
 const name = z.string().trim().min(1).max(120);
@@ -29,9 +30,9 @@ export const Route = createFileRoute("/api/query-builder/saved")({
         const qb = await import("@/lib/query-builder/qb.server");
         let userId: string;
         try {
-          ({ userId } = await qb.requireUser(request));
+          ({ userId } = await requireUser(request));
         } catch (err) {
-          return qb.json({ success: false, error: err instanceof Error ? err.message : "Unauthorized" }, 401);
+          return authErrorResponse(err);
         }
         const parsed = Body.safeParse(await request.json().catch(() => null));
         if (!parsed.success) {

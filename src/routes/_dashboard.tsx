@@ -16,7 +16,14 @@ export const Route = createFileRoute("/_dashboard")({
     // Only check on the client — localStorage is unavailable during SSR
     if (typeof window !== "undefined") {
       const token = authStore.getAuthToken();
-      if (!token) {
+      if (!token || authStore.isTokenExpired(token)) {
+        if (token) {
+          try {
+            localStorage.removeItem("accessToken");
+          } catch {
+            // ignore storage errors
+          }
+        }
         throw redirect({ to: "/login" });
       }
     }

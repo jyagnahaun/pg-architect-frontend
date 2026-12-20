@@ -20,6 +20,7 @@ import {
 import { useGithubStore } from "@/stores/github.store";
 import { useProjectKnowledgeStore } from "@/stores/project-knowledge.store";
 import { useAiSettingsStore } from "@/stores/ai-settings.store";
+import { authedFetch } from "@/lib/api";
 import { getSpecialist } from "@/lib/specialists";
 
 export const Route = createFileRoute("/_dashboard/architect/repository")({
@@ -46,7 +47,7 @@ function RepositoryAnalystPage() {
     setProgressStep("Preparing files…");
     try {
       setProgressStep(`Analyzing ${scan.files.length} files with ${model}…`);
-      const res = await fetch("/api/architect/analyze-repo", {
+      const res = await authedFetch("/api/architect/analyze-repo", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

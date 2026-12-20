@@ -37,8 +37,6 @@ import { Route as ApiAiGenerateRouteImport } from './routes/api/ai/generate'
 import { Route as ApiAiSummaryRouteImport } from './routes/api/ai/summary'
 import { Route as ApiArchitectAnalyzeRepoRouteImport } from './routes/api/architect/analyze-repo'
 import { Route as ApiArchitectGenerateBackendRouteImport } from './routes/api/architect/generate-backend'
-import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
-import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiConnectionsSchemaRouteImport } from './routes/api/connections/schema'
 import { Route as ApiConnectionsTestRouteImport } from './routes/api/connections/test'
 import { Route as ApiGithubAnalyzeRouteImport } from './routes/api/github/analyze'
@@ -200,16 +198,6 @@ const ApiArchitectGenerateBackendRoute =
     path: '/api/architect/generate-backend',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
-  id: '/api/auth/login',
-  path: '/api/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
-  id: '/api/auth/register',
-  path: '/api/auth/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiConnectionsSchemaRoute = ApiConnectionsSchemaRouteImport.update({
   id: '/api/connections/schema',
   path: '/api/connections/schema',
@@ -293,8 +281,6 @@ export interface FileRoutesByFullPath {
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/architect/generate-backend': typeof ApiArchitectGenerateBackendRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
   '/api/github/analyze': typeof ApiGithubAnalyzeRoute
@@ -334,8 +320,6 @@ export interface FileRoutesByTo {
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/architect/generate-backend': typeof ApiArchitectGenerateBackendRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
   '/api/github/analyze': typeof ApiGithubAnalyzeRoute
@@ -378,8 +362,6 @@ export interface FileRoutesById {
   '/api/ai/summary': typeof ApiAiSummaryRoute
   '/api/architect/analyze-repo': typeof ApiArchitectAnalyzeRepoRoute
   '/api/architect/generate-backend': typeof ApiArchitectGenerateBackendRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/connections/schema': typeof ApiConnectionsSchemaRoute
   '/api/connections/test': typeof ApiConnectionsTestRoute
   '/api/github/analyze': typeof ApiGithubAnalyzeRoute
@@ -422,8 +404,6 @@ export interface FileRouteTypes {
     | '/api/ai/summary'
     | '/api/architect/analyze-repo'
     | '/api/architect/generate-backend'
-    | '/api/auth/login'
-    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
     | '/api/github/analyze'
@@ -463,8 +443,6 @@ export interface FileRouteTypes {
     | '/api/ai/summary'
     | '/api/architect/analyze-repo'
     | '/api/architect/generate-backend'
-    | '/api/auth/login'
-    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
     | '/api/github/analyze'
@@ -506,8 +484,6 @@ export interface FileRouteTypes {
     | '/api/ai/summary'
     | '/api/architect/analyze-repo'
     | '/api/architect/generate-backend'
-    | '/api/auth/login'
-    | '/api/auth/register'
     | '/api/connections/schema'
     | '/api/connections/test'
     | '/api/github/analyze'
@@ -531,8 +507,6 @@ export interface RootRouteChildren {
   ApiAiSummaryRoute: typeof ApiAiSummaryRoute
   ApiArchitectAnalyzeRepoRoute: typeof ApiArchitectAnalyzeRepoRoute
   ApiArchitectGenerateBackendRoute: typeof ApiArchitectGenerateBackendRoute
-  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
-  ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiConnectionsSchemaRoute: typeof ApiConnectionsSchemaRoute
   ApiConnectionsTestRoute: typeof ApiConnectionsTestRoute
   ApiGithubAnalyzeRoute: typeof ApiGithubAnalyzeRoute
@@ -744,20 +718,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiArchitectGenerateBackendRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/login': {
-      id: '/api/auth/login'
-      path: '/api/auth/login'
-      fullPath: '/api/auth/login'
-      preLoaderRoute: typeof ApiAuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/register': {
-      id: '/api/auth/register'
-      path: '/api/auth/register'
-      fullPath: '/api/auth/register'
-      preLoaderRoute: typeof ApiAuthRegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/connections/schema': {
       id: '/api/connections/schema'
       path: '/api/connections/schema'
@@ -906,8 +866,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiSummaryRoute: ApiAiSummaryRoute,
   ApiArchitectAnalyzeRepoRoute: ApiArchitectAnalyzeRepoRoute,
   ApiArchitectGenerateBackendRoute: ApiArchitectGenerateBackendRoute,
-  ApiAuthLoginRoute: ApiAuthLoginRoute,
-  ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiConnectionsSchemaRoute: ApiConnectionsSchemaRoute,
   ApiConnectionsTestRoute: ApiConnectionsTestRoute,
   ApiGithubAnalyzeRoute: ApiGithubAnalyzeRoute,

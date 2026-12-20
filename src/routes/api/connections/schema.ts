@@ -4,6 +4,7 @@ import { z } from "zod";
 import { extractSchema } from "@/lib/schema-extractor";
 import type { ApiResponse } from "@/types/api.types";
 import type { DbSchema } from "@/types/database.types";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const BodySchema = z.object({
   connectionString: z.string().min(1).max(4096),
@@ -58,6 +59,11 @@ export const Route = createFileRoute("/api/connections/schema")({
     handlers: {
       POST: async ({ request }) => {
         try {
+          try {
+            await requireUser(request);
+          } catch (authErr) {
+            return authErrorResponse(authErr);
+          }
           const ip = getClientIp(request);
           if (isRateLimited(ip)) {
             return jsonResponse<DbSchema>(

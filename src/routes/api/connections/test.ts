@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { buildConnectionString, createPgClient } from "@/lib/pg-pool.server";
 import type { ApiResponse } from "@/types/api.types";
+import { requireUser, authErrorResponse } from "@/lib/auth.server";
 
 const BodySchema = z.object({
   dbType: z.enum([
@@ -58,6 +59,11 @@ export const Route = createFileRoute("/api/connections/test")({
     handlers: {
       POST: async ({ request }) => {
         try {
+          try {
+            await requireUser(request);
+          } catch (authErr) {
+            return authErrorResponse(authErr);
+          }
           const raw: unknown = await request.json();
           const parsed = BodySchema.safeParse(raw);
           if (!parsed.success) {

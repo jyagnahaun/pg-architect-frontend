@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { MonacoEditor } from "@/components/ui/MonacoEditor";
 import { cn } from "@/lib/cn";
+import { authedFetch } from "@/lib/api";
 import { useMigrationsStore } from "@/stores/migrations.store";
 import { ChatPanel as ChatPage } from "@/components/chat/ChatPanel";
 import { useChatThreadStore } from "@/stores/chat-thread.store";
@@ -593,7 +594,7 @@ function RiskTab({ p, active }: RiskTabProps) {
     
     setApplying(true);
     try {
-      const res = await fetch("/api/github/apply", {
+      const res = await authedFetch("/api/github/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
