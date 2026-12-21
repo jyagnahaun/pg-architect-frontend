@@ -95,14 +95,42 @@ async function decrypt(value: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(a) }, await encryptionKey(), bytes(b)));
 }
 
+function describeInspectError(side: 'Source' | 'Target', dbUrl: string, err: unknown): string {
+  let label = side.toLowerCase();
+  try {
+    const parsed = new URL(dbUrl);
+    label = `${parsed.hostname}:${parsed.port || 5432}/${parsed.pathname.replace(/^\//, '')}`;
+  } catch {
+    // keep fallback label
+  }
+  const e = err as { code?: string; message?: string };
+  const code = e?.code ? ` (${e.code})` : '';
+  const rawMsg = (e?.message ?? String(err ?? 'Unknown error'))
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted-url]');
+  if (e?.code === '28P01') return `${side} (${label}): Authentication failed${code}. Re-enter and save the password on the Connections page.`;
+  if (e?.code === '3D000') return `${side} (${label}): Database does not exist${code}.`;
+  if (e?.code === '42501') return `${side} (${label}): Permission denied reading PostgreSQL catalog${code}.`;
+  if (e?.code === 'ECONNREFUSED' || /ECONNREFUSED/i.test(rawMsg)) return `${side} (${label}): Connection refused. Check host, port, and database status.`;
+  if (e?.code === 'ENOTFOUND' || /ENOTFOUND/i.test(rawMsg)) return `${side} (${label}): Host not found.`;
+  if (/timeout/i.test(rawMsg)) return `${side} (${label}): Connection or catalog query timed out.`;
+  if (/ssl|no encryption/i.test(rawMsg)) return `${side} (${label}): SSL error — ${rawMsg}`;
+  return `${side} (${label}): ${rawMsg}${code}`;
+}
+
 export async function compare(input: z.infer<typeof compareSchema>): Promise<Comparison> {
   const { userId } = await identity();
-  let source, target;
-  try {
-    [source, target] = await Promise.all([introspect(input.source), introspect(input.target)]);
-  } catch {
-    throw new Error('Could not inspect both databases. Check connectivity, PostgreSQL version, and catalog permissions.');
+  const [sourceRes, targetRes] = await Promise.allSettled([
+    introspect(input.source),
+    introspect(input.target),
+  ]);
+  const failures: string[] = [];
+  if (sourceRes.status === 'rejected') failures.push(describeInspectError('Source', input.source, sourceRes.reason));
+  if (targetRes.status === 'rejected') failures.push(describeInspectError('Target', input.target, targetRes.reason));
+  if (failures.length || sourceRes.status !== 'fulfilled' || targetRes.status !== 'fulfilled') {
+    throw new Error(failures.join(' | ') || 'Could not inspect both databases. Check connectivity, PostgreSQL version, and catalog permissions.');
   }
+  const source = sourceRes.value;
+  const target = targetRes.value;
 
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
@@ -141,6 +169,23 @@ export async function compare(input: z.infer<typeof compareSchema>): Promise<Com
   }
 
   return result;
+}
+
+export async function compareByIds(input: { sourceId: string; targetId: string; rules: z.infer<typeof rulesSchema> }): Promise<Comparison> {
+  if (input.sourceId === input.targetId) {
+    throw new Error('Select two different connections');
+  }
+  const request = getRequest();
+  const { resolveConnectionString } = await import('@/lib/connection-resolver.server');
+  const [sourceResolved, targetResolved] = await Promise.all([
+    resolveConnectionString(input.sourceId, request),
+    resolveConnectionString(input.targetId, request),
+  ]);
+  return compare(compareSchema.parse({
+    source: sourceResolved.connectionString,
+    target: targetResolved.connectionString,
+    rules: input.rules,
+  }));
 }
 
 async function load(id: string) {
